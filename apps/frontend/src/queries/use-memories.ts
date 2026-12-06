@@ -7,7 +7,7 @@ export function useMemorySettingsQuery() {
 
 export function useMemoriesQuery(enabled: boolean) {
 	return useQuery({
-		...trpc.user.getMemories.queryOptions(),
+		...trpc.memory.getMemories.queryOptions(),
 		enabled,
 		staleTime: 5 * 1000,
 	});
@@ -24,9 +24,9 @@ export function useMemoryMutations() {
 
 	const updateMutation = useMutation(
 		trpc.memory.edit.mutationOptions({
-			onSuccess: (updated, _, __, ctx) => {
-				ctx.client.setQueryData(trpc.user.getMemories.queryKey(), (prev = []) =>
-					prev.map((memory) => (memory.id === updated.id ? updated : memory)),
+			onSuccess: (updated, variables, __, ctx) => {
+				ctx.client.setQueryData(trpc.memory.getMemories.queryKey(), (prev = []) =>
+					prev.map((memory) => (memory.id === variables.memoryId ? updated : memory)),
 				);
 			},
 		}),
@@ -35,7 +35,7 @@ export function useMemoryMutations() {
 	const deleteMutation = useMutation(
 		trpc.memory.delete.mutationOptions({
 			onSuccess: (_, variables, __, ctx) => {
-				ctx.client.setQueryData(trpc.user.getMemories.queryKey(), (prev = []) =>
+				ctx.client.setQueryData(trpc.memory.getMemories.queryKey(), (prev = []) =>
 					prev.filter((memory) => memory.id !== variables.memoryId),
 				);
 			},

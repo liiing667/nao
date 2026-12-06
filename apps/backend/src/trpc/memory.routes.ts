@@ -8,6 +8,10 @@ import { posthog, PostHogEvent } from '../services/posthog';
 import { projectProtectedProcedure } from './trpc';
 
 export const memoryRoutes = {
+	getMemories: projectProtectedProcedure.query(async ({ ctx }) => {
+		return memoryQueries.getUserMemories(ctx.user.id, ctx.project.id);
+	}),
+
 	setEnabled: projectProtectedProcedure
 		.input(z.object({ memoryEnabled: z.boolean() }))
 		.mutation(async ({ ctx, input }) => {
@@ -31,7 +35,12 @@ export const memoryRoutes = {
 			if (!content) {
 				throw new TRPCError({ code: 'BAD_REQUEST', message: 'Memory content cannot be empty.' });
 			}
-			const updated = await memoryQueries.updateUserMemoryContent(ctx.user.id, input.memoryId, content);
+			const updated = await memoryQueries.supersedeUserMemory(
+				ctx.user.id,
+				ctx.project.id,
+				input.memoryId,
+				content,
+			);
 			if (!updated) {
 				throw new TRPCError({ code: 'NOT_FOUND', message: 'Memory not found.' });
 			}
@@ -44,14 +53,14 @@ export const memoryRoutes = {
 		}),
 
 	delete: projectProtectedProcedure.input(z.object({ memoryId: z.string() })).mutation(async ({ ctx, input }) => {
-		const deleted = await memoryQueries.deleteUserMemory(ctx.user.id, input.memoryId);
-		if (!deleted) {
+		const revoked = await memoryQueries.revokeUserMemory(ctx.user.id, ctx.project.id, input.memoryId);
+		if (!revoked) {
 			throw new TRPCError({ code: 'NOT_FOUND', message: 'Memory not found.' });
 		}
 		posthog.capture(ctx.user.id, PostHogEvent.AgentMemoryDeleted, {
 			project_id: ctx.project.id,
 			memory_id: input.memoryId,
-			memory_category: deleted.category,
+			memory_category: revoked.category,
 		});
 	}),
 };

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import {
 	alias as pgAlias,
 	doublePrecision as pgDoublePrecision,
@@ -211,10 +211,10 @@ function buildScopedViews(
 	const memoriesSelection = {
 		id: memories.id,
 		user_id: memories.userId,
+		project_id: memories.projectId,
 		content: memories.content,
 		category: memories.category,
 		chat_id: memories.chatId,
-		superseded_by: memories.supersededBy,
 		created_at: timestamp(memories.createdAt, 'created_at'),
 	};
 
@@ -392,9 +392,10 @@ function buildScopedViews(
 				.select(memoriesSelection)
 				.from(memories)
 				.where(
-					inArray(
-						memories.chatId,
-						qb.select({ id: chat.id }).from(chat).where(inArray(chat.projectId, scopedProjectIds())),
+					and(
+						inArray(memories.projectId, scopedProjectIds()),
+						isNull(memories.supersededBy),
+						isNull(memories.revokedAt),
 					),
 				),
 		),

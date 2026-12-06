@@ -29,7 +29,7 @@ class MemoryService {
 			if (!isEnabled) {
 				return [];
 			}
-			const memories = await memoryQueries.getUserMemories(userId, excludeChatId);
+			const memories = await memoryQueries.getUserMemories(userId, projectId, excludeChatId);
 			return memories.map((memory) => ({
 				category: memory.category,
 				content: memory.content,
@@ -67,7 +67,7 @@ class MemoryService {
 		const { provider, modelId, llmConfigId } = resolved;
 		const model = disableModelReasoning(provider, resolved.model);
 
-		const existingMemories = await memoryQueries.getUserMemories(opts.userId);
+		const existingMemories = await memoryQueries.getUserMemories(opts.userId, opts.projectId);
 		const extractor = new MemoryExtractorLLM(model);
 		const extractorResult = await extractor.extract(existingMemories, opts.messages);
 		if (!extractorResult) {
@@ -76,6 +76,7 @@ class MemoryService {
 
 		const { newCount, supersededCount } = await this._persistExtractedMemories({
 			userId: opts.userId,
+			projectId: opts.projectId,
 			chatId: opts.chatId,
 			existingMemories,
 			extractedMemories: extractorResult.output,
@@ -119,6 +120,7 @@ class MemoryService {
 
 	private async _persistExtractedMemories(opts: {
 		userId: string;
+		projectId: string;
 		chatId: string;
 		existingMemories: DBMemory[];
 		extractedMemories: ExtractorLLMOutput;
@@ -128,8 +130,8 @@ class MemoryService {
 		const profile = opts.extractedMemories.user_profile ?? [];
 
 		const newDbMemories = [
-			...this._toDbMemories(instructions, 'global_rule', opts.userId, opts.chatId),
-			...this._toDbMemories(profile, 'personal_fact', opts.userId, opts.chatId),
+			...this._toDbMemories(instructions, 'global_rule', opts.userId, opts.projectId, opts.chatId),
+			...this._toDbMemories(profile, 'personal_fact', opts.userId, opts.projectId, opts.chatId),
 		].filter(({ supersedesId }) => (supersedesId ? existingIds.has(supersedesId) : true));
 
 		if (newDbMemories.length) {
@@ -144,6 +146,7 @@ class MemoryService {
 		items: (UserInstruction | UserProfile)[],
 		category: MemoryCategory,
 		userId: string,
+		projectId: string,
 		chatId: string,
 	): (DBNewMemory & { supersedesId?: string | null })[] {
 		return items
@@ -154,6 +157,7 @@ class MemoryService {
 				}
 				return {
 					userId,
+					projectId,
 					content,
 					category,
 					chatId,

@@ -2089,6 +2089,7 @@ export const memories = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
+		projectId: text('project_id').references(() => project.id, { onDelete: 'cascade' }),
 		content: text('content').notNull(),
 		category: text('category', { enum: MEMORY_CATEGORIES }).notNull(),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
@@ -2100,9 +2101,12 @@ export const memories = sqliteTable(
 			.notNull(),
 		chatId: text('chat_id').references(() => chat.id, { onDelete: 'set null' }),
 		supersededBy: text('superseded_by'),
+		supersededAt: integer('superseded_at', { mode: 'timestamp_ms' }),
+		revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
 	},
 	(t) => [
 		index('memories_userId_idx').on(t.userId),
+		index('memories_projectId_idx').on(t.projectId),
 		index('memories_chatId_idx').on(t.chatId),
 		index('memories_supersededBy_idx').on(t.supersededBy),
 	],

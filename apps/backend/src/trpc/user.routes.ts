@@ -4,7 +4,6 @@ import { z } from 'zod/v4';
 
 import { env } from '../env';
 import * as groupsConfigQueries from '../queries/groups-config.queries';
-import * as memoryQueries from '../queries/memory';
 import * as projectQueries from '../queries/project.queries';
 import * as discordConfigQueries from '../queries/project-discord-config.queries';
 import * as discordLinkQueries from '../queries/project-discord-link.queries';
@@ -159,10 +158,6 @@ export const userRoutes = {
 	getMemorySettings: protectedProcedure.query(async ({ ctx }) => {
 		const memoryEnabled = await userQueries.getUserMemoryEnabled(ctx.user.id);
 		return { memoryEnabled };
-	}),
-
-	getMemories: protectedProcedure.query(async ({ ctx }) => {
-		return memoryQueries.getUserMemories(ctx.user.id);
 	}),
 
 	getDiscordLinkRequest: protectedProcedure.input(z.object({ token: z.string() })).query(async ({ input }) => {

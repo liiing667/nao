@@ -44,8 +44,8 @@ export const MEMORY_EXTRACTION_SYSTEM_PROMPT = renderToMarkdown(
 		</List>
 
 		<Span>
-			When <Code>supersedes_id</Code> is set, the old memory will be deleted and replaced by the new one. Use this
-			when:
+			When <Code>supersedes_id</Code> is set, the old memory is marked as superseded and immediately stops being
+			recalled; only the new one is injected from then on. Use this when:
 		</Span>
 		<List>
 			<ListItem>
