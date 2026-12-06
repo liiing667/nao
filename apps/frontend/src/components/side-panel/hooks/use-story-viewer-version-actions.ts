@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MutableRefObject } from 'react';
 import type { StoryViewMode } from '../story-viewer.types';
 import type { StoryCodeViewHandle } from '../story-code-view';
+import type { StoryVersionRefreshCommitSummary } from '@/components/story-version-nav';
 import type { StorySaveResult } from '@/lib/story-save';
 import { isStoryVersionConflict, saveStoryCodeIfChanged } from '@/lib/story-save';
 import { trpc } from '@/main';
@@ -13,6 +14,7 @@ interface UseStoryViewerVersionActionsParams {
 	storyTitle?: string;
 	currentVersionCode?: string;
 	currentVersionNumber?: number;
+	currentVersionRefreshCommit?: StoryVersionRefreshCommitSummary | null;
 	latestVersionNumber?: number;
 	hasUnsavedChanges: boolean;
 	isViewingLatest: boolean;
@@ -43,6 +45,7 @@ export const useStoryViewerVersionActions = ({
 	storyTitle,
 	currentVersionCode,
 	currentVersionNumber,
+	currentVersionRefreshCommit,
 	latestVersionNumber,
 	hasUnsavedChanges,
 	isViewingLatest,
@@ -89,6 +92,12 @@ export const useStoryViewerVersionActions = ({
 	const { mutateAsync: createStandaloneVersion, isPending: isCreatingStandaloneVersion } = useMutation(
 		trpc.story.createStandaloneVersion.mutationOptions(),
 	);
+	const { mutateAsync: restoreRefreshCommit, isPending: isRestoringRefreshCommit } = useMutation(
+		trpc.story.restoreRefreshCommit.mutationOptions(),
+	);
+	const { mutateAsync: restoreStandaloneRefreshCommit, isPending: isRestoringStandaloneRefreshCommit } = useMutation(
+		trpc.standaloneCustomStory.restoreRefreshCommit.mutationOptions(),
+	);
 	const persistVersion = useCallback(
 		(draft: StoryVersionDraft) =>
 			standaloneStoryId
@@ -102,7 +111,11 @@ export const useStoryViewerVersionActions = ({
 	);
 	const persistVersionRef = useRef(persistVersion);
 	persistVersionRef.current = persistVersion;
-	const isPersistingVersion = isCreatingVersion || isCreatingStandaloneVersion;
+	const isPersistingVersion =
+		isCreatingVersion ||
+		isCreatingStandaloneVersion ||
+		isRestoringRefreshCommit ||
+		isRestoringStandaloneRefreshCommit;
 	const refreshQueries = useCallback(async () => {
 		const queryKeys = standaloneStoryId
 			? [
@@ -286,10 +299,33 @@ export const useStoryViewerVersionActions = ({
 		}
 	}, [saveCurrentVersion, setViewMode]);
 
-	const handleRestore = useCallback(() => {
+	const handleRestore = useCallback(async () => {
 		const hasVersionData =
 			storyTitle !== undefined && currentVersionCode !== undefined && latestVersionNumber !== undefined;
 		if (!hasVersionData || isViewingLatest || isPersistingVersion) {
+			return;
+		}
+
+		if (currentVersionRefreshCommit && currentVersionNumber !== undefined) {
+			setSaveError(null);
+			try {
+				if (standaloneStoryId) {
+					await restoreStandaloneRefreshCommit({
+						storyId: standaloneStoryId,
+						restoreVersionNumber: currentVersionNumber,
+					});
+				} else {
+					await restoreRefreshCommit({
+						chatId,
+						storySlug,
+						restoreVersionNumber: currentVersionNumber,
+					});
+				}
+				await refreshQueries();
+				goToLatestVersion();
+			} catch (error) {
+				setSaveError((error as Error).message);
+			}
 			return;
 		}
 
@@ -307,11 +343,18 @@ export const useStoryViewerVersionActions = ({
 		storyTitle,
 		currentVersionCode,
 		latestVersionNumber,
+		currentVersionRefreshCommit,
+		currentVersionNumber,
 		isViewingLatest,
 		isPersistingVersion,
 		persistVersion,
 		refreshQueries,
 		goToLatestVersion,
+		standaloneStoryId,
+		chatId,
+		storySlug,
+		restoreRefreshCommit,
+		restoreStandaloneRefreshCommit,
 	]);
 
 	return {

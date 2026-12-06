@@ -11,6 +11,7 @@ import * as chatQueries from '../queries/chat.queries';
 import * as projectQueries from '../queries/project.queries';
 import * as sharedStoryQueries from '../queries/shared-story.queries';
 import * as storyQueries from '../queries/story.queries';
+import * as storyRefreshCommitQueries from '../queries/story-refresh-commit.queries';
 import type { StoryEditHolder } from '../queries/story-edit-lock.queries';
 import * as storyFolderQueries from '../queries/story-folder.queries';
 import * as storyReferenceQueries from '../queries/story-reference.queries';
@@ -83,6 +84,7 @@ import {
 import { readStoryImages } from '../services/story-image';
 import { readCustomStoryMapBoundary } from '../services/story-map-boundary';
 import { listMostViewedStories } from '../services/story-reference';
+import { restoreStoryRefreshCommit } from '../services/story-refresh-commit.service';
 import {
 	refreshStoryManually,
 	unscheduleStoryRefreshJob,
@@ -451,11 +453,17 @@ export const storyRoutes = {
 				storyQueries.listStoryVersionsByStoryId(story.id),
 				listStoryVersionChanges(story, ctx.user.id),
 			]);
+			const refreshCommits = await storyRefreshCommitQueries.listStoryRefreshCommitsByStoryId(story.id);
+			const refreshCommitsByVersion = new Map(refreshCommits.map((commit) => [commit.storyVersionId, commit]));
 			return {
 				id: story.id as string | null,
 				title: story.title,
 				archivedAt: story.archivedAt,
-				versions: versions.map((version) => ({ ...version, change: changes.get(version.version) ?? null })),
+				versions: versions.map((version) => ({
+					...version,
+					change: changes.get(version.version) ?? null,
+					refreshCommit: toVersionRefreshCommitSummary(refreshCommitsByVersion.get(version.id)),
+				})),
 			};
 		}),
 
@@ -465,6 +473,10 @@ export const storyRoutes = {
 			const version = await storyQueries.getVersionByStoryIdAndNumber(input.storyId, input.versionNumber);
 			if (!version) {
 				throw new TRPCError({ code: 'NOT_FOUND', message: 'Story version not found.' });
+			}
+			const refreshCommit = await storyRefreshCommitQueries.getStoryRefreshCommitByVersionId(version.id);
+			if (refreshCommit?.artifact) {
+				return { queryData: refreshCommit.artifact.queryData };
 			}
 			const { queryData } = await getStandaloneStoryQueryData(input.storyId, version.code);
 			return { queryData };
@@ -574,6 +586,8 @@ export const storyRoutes = {
 				storyQueries.listStoryVersions(input.chatId, input.storySlug),
 				listStoryVersionChanges(story, ctx.user.id),
 			]);
+			const refreshCommits = await storyRefreshCommitQueries.listStoryRefreshCommitsByStoryId(story.id);
+			const refreshCommitsByVersion = new Map(refreshCommits.map((commit) => [commit.storyVersionId, commit]));
 			return {
 				movedStory: null,
 				id: story.id as string | null,
@@ -584,7 +598,11 @@ export const storyRoutes = {
 				cacheSchedule: story.cacheSchedule,
 				cacheScheduleDescription: story.cacheScheduleDescription,
 				archivedAt: story.archivedAt,
-				versions: versions.map((version) => ({ ...version, change: changes.get(version.version) ?? null })),
+				versions: versions.map((version) => ({
+					...version,
+					change: changes.get(version.version) ?? null,
+					refreshCommit: toVersionRefreshCommitSummary(refreshCommitsByVersion.get(version.id)),
+				})),
 			};
 		}),
 
@@ -600,6 +618,11 @@ export const storyRoutes = {
 			const version = await storyQueries.getVersionByNumber(input.chatId, input.storySlug, input.versionNumber);
 			if (!version) {
 				throw new TRPCError({ code: 'NOT_FOUND', message: 'Story version not found.' });
+			}
+
+			const refreshCommit = await storyRefreshCommitQueries.getStoryRefreshCommitByVersionId(version.id);
+			if (refreshCommit?.artifact) {
+				return { queryData: refreshCommit.artifact.queryData };
 			}
 
 			const queryData = await sharedStoryQueries.getQueryDataFromCode(input.chatId, version.code);
@@ -931,6 +954,33 @@ export const storyRoutes = {
 			}
 		}),
 
+	restoreRefreshCommit: storyEditorProcedure
+		.input(
+			z.object({
+				chatId: z.string(),
+				storySlug: z.string(),
+				restoreVersionNumber: z.number().int().positive(),
+			}),
+		)
+		.mutation(async ({ input, ctx }) => {
+			await assertNoOneElseEditing(input.chatId, input.storySlug, ctx.user.id);
+			if (agentService.get(input.chatId)) {
+				throw new TRPCError({
+					code: 'CONFLICT',
+					message: 'The agent is working on this chat. Restore the version once it is done.',
+				});
+			}
+			const story = await requireStoryByChatAndSlug(input.chatId, input.storySlug);
+			const restored = await restoreStoryRefreshCommit({
+				chatId: input.chatId,
+				storySlug: input.storySlug,
+				restoreVersionNumber: input.restoreVersionNumber,
+				actorUserId: ctx.user.id,
+			});
+			await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
+			return restored;
+		}),
+
 	listStories: chatStoryProcedure.input(z.object({ chatId: z.string() })).query(async ({ input }) => {
 		const stories = await storyQueries.listStoriesInChat(input.chatId);
 		return stories.map((s) => ({ storySlug: s.slug, title: s.title, latestVersion: s.latestVersion }));
@@ -1128,23 +1178,27 @@ export const storyRoutes = {
 			await updateStoryDelivery(await requireStoryById(storyId), settings, ctx.user);
 		}),
 
-	refreshData: cloudBillingChatStoryProcedure.input(chatStoryInput).mutation(async ({ input, ctx }) => {
-		const story = await requireStoryByChatAndSlug(input.chatId, input.storySlug);
-		const result = await refreshStoryManually(story, {
-			actorUserId: ctx.user.id,
-			billingAccessVerifiedProjectId: ctx.projectId,
-		});
-		await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
-		return result;
-	}),
+	refreshData: cloudBillingChatStoryProcedure
+		.input(chatStoryInput.extend({ filterSnapshot: storyFilterSelectionsInput.optional() }))
+		.mutation(async ({ input, ctx }) => {
+			const story = await requireStoryByChatAndSlug(input.chatId, input.storySlug);
+			const result = await refreshStoryManually(story, {
+				actorUserId: ctx.user.id,
+				billingAccessVerifiedProjectId: ctx.projectId,
+				filterSnapshot: input.filterSnapshot,
+			});
+			await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
+			return result;
+		}),
 
 	refreshStandaloneData: cloudBillingStoryOwnerProjectProcedure
-		.input(z.object({ storyId: z.string() }))
+		.input(z.object({ storyId: z.string(), filterSnapshot: storyFilterSelectionsInput.optional() }))
 		.mutation(async ({ input, ctx }) => {
 			const story = await requireStoryById(input.storyId);
 			const result = await refreshStoryManually(story, {
 				actorUserId: ctx.user.id,
 				billingAccessVerifiedProjectId: ctx.projectId,
+				filterSnapshot: input.filterSnapshot,
 			});
 			await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
 			return result;
@@ -1644,4 +1698,23 @@ async function assertBulkItemsOwnership(
 			await assertCanArchiveSharedStory(storyId, ctx);
 		}),
 	]);
+}
+
+function toVersionRefreshCommitSummary(
+	commit:
+		| {
+				id: string;
+				versionNumber: number;
+				filterSnapshot: Record<string, string | string[]> | null;
+		  }
+		| null
+		| undefined,
+) {
+	return commit
+		? {
+				id: commit.id,
+				versionNumber: commit.versionNumber,
+				filterSnapshot: commit.filterSnapshot ?? {},
+			}
+		: null;
 }

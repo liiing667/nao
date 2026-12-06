@@ -553,10 +553,14 @@ export type StoryAction = (typeof STORY_ACTIONS)[number];
 export const STORY_SOURCES = ['assistant', 'user'] as const;
 export type StorySource = (typeof STORY_SOURCES)[number];
 
-export const STORY_VERSION_ORIGINS = ['agent', 'editor', 'mcp', 'copy'] as const;
+export const STORY_VERSION_ORIGINS = ['agent', 'editor', 'mcp', 'copy', 'live_refresh'] as const;
 export type StoryVersionOrigin = (typeof STORY_VERSION_ORIGINS)[number];
 
-export type StoryVersionVia = 'original_chat' | 'quick_question' | 'chat' | 'agent' | 'editor' | 'mcp' | 'copy';
+export type StoryVersionVia =
+	'original_chat' | 'quick_question' | 'chat' | 'agent' | 'editor' | 'mcp' | 'copy' | 'live_refresh';
+
+export const STORY_REFRESH_TRIGGERS = ['manual', 'schedule', 'background'] as const;
+export type StoryRefreshTrigger = (typeof STORY_REFRESH_TRIGGERS)[number];
 
 export interface StoryVersionChange {
 	author: { id: string; name: string } | null;

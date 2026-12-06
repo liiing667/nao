@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { stripSqlFilterBlocks } from '@nao/shared/sql-template';
+import { stripSqlFilterBlocks, type StoryFilterSelections } from '@nao/shared/sql-template';
+import type { StoryRefreshCommit, StoryRefreshTrigger } from '@nao/shared/story-refresh';
 import {
 	STORY_NARRATIVES_REDACT_MISSING_KEY,
 	STORY_QUERY_ACCESS_DENIED_MESSAGE,
@@ -57,6 +58,7 @@ import {
 import { buildChatlessToolContext, buildToolContext, MAX_OUTPUT_TOKENS } from './agent';
 import { type BackgroundModel, resolveUserBackgroundModel } from './background-model.service';
 import { assertProjectCloudBillingAccess } from './cloud-billing-access.service';
+import { commitStoryRefresh } from './story-refresh-commit.service';
 import { resolveExcludedColumnEnforcement } from './excluded-columns.service';
 import { runQueryOnLocalFiles } from './local-query.service';
 import { compileSemanticQuery, describeSemanticLayerCached, type SemanticQuery } from './semantic-layer.service';
@@ -173,6 +175,7 @@ export interface RefreshResult {
 	queryData: StoryQueryData;
 	narratives: StoryNarratives;
 	queriesRefreshed: number;
+	commit?: StoryRefreshCommit;
 }
 
 interface StoryRefreshOptions {
@@ -180,6 +183,11 @@ interface StoryRefreshOptions {
 	/** The activity recording this refresh, which its model calls are billed to. */
 	activityId?: string;
 	onStep?: (step: StoryRefreshStep) => void;
+	/** Publish the complete refresh as a rollbackable story version. */
+	publishCommit?: boolean;
+	commitTrigger?: StoryRefreshTrigger;
+	actorUserId?: string | null;
+	filterSnapshot?: StoryFilterSelections;
 }
 
 interface ViewerStoryRefreshOptions extends StoryRefreshOptions {
@@ -215,12 +223,30 @@ export async function refreshStoryById(storyId: string, options: StoryRefreshOpt
 export async function refreshStoryForActivity(
 	storyId: string,
 	activityId: string,
-	options: Pick<StoryRefreshOptions, 'billingAccessVerifiedProjectId'> = {},
+	options: Pick<StoryRefreshOptions, 'billingAccessVerifiedProjectId'> & {
+		commit?: {
+			trigger?: StoryRefreshTrigger;
+			actorUserId?: string | null;
+			filterSnapshot?: StoryFilterSelections;
+		};
+	} = {},
 ): Promise<RefreshResult> {
 	const steps: StoryRefreshStep[] = [];
 	try {
-		const result = await refreshStoryById(storyId, { ...options, activityId, onStep: (step) => steps.push(step) });
-		await activityQueries.completeActivity(activityId, { queriesRefreshed: result.queriesRefreshed, steps });
+		const result = await refreshStoryById(storyId, {
+			billingAccessVerifiedProjectId: options.billingAccessVerifiedProjectId,
+			activityId,
+			onStep: (step) => steps.push(step),
+			publishCommit: true,
+			commitTrigger: options.commit?.trigger ?? 'schedule',
+			actorUserId: options.commit?.actorUserId,
+			filterSnapshot: options.commit?.filterSnapshot,
+		});
+		await activityQueries.completeActivity(activityId, {
+			queriesRefreshed: result.queriesRefreshed,
+			steps,
+			commit: result.commit ?? null,
+		});
 		return result;
 	} catch (error) {
 		await activityQueries.failActivity(activityId, error instanceof Error ? error.message : String(error), {
@@ -266,7 +292,9 @@ async function refreshStory(
 		activityId: options.activityId,
 		onStep: options.onStep,
 	};
-	const code = await refreshDynamicCode(story.id, target, version, queryData);
+	const code = await refreshDynamicCode(story.id, target, version, queryData, {
+		persistLatestCode: options.publishCommit !== true,
+	});
 	const generatedNarratives =
 		version.isLiveTextDynamic && version.format === 'custom'
 			? await keepCurrentTextOnFailure(
@@ -276,17 +304,41 @@ async function refreshStory(
 				)
 			: undefined;
 	const refreshedQueries = Object.fromEntries(Object.entries(sqlQueries).filter(([id]) => id in freshData));
-	await storyQueries.upsertStoryDataCacheByStoryId(
-		story.id,
-		cachedData,
-		generatedNarratives,
-		buildQuerySources(refreshedQueries),
-	);
+	const querySources = buildQuerySources(refreshedQueries);
+	const narratives = generatedNarratives ?? {};
+
+	if (options.publishCommit) {
+		const committed = await commitStoryRefresh({
+			story: { id: story.id, chatId: story.chatId },
+			baseVersion: version,
+			artifact: {
+				code,
+				queryData: cachedData,
+				narratives,
+				querySources,
+				queryCount: Object.keys(freshData).length,
+			},
+			trigger: options.commitTrigger ?? 'background',
+			actorUserId: options.actorUserId,
+			activityId: options.activityId,
+			filterSnapshot: options.filterSnapshot,
+		});
+
+		return {
+			queryData,
+			code,
+			narratives,
+			queriesRefreshed: Object.keys(freshData).length,
+			commit: committed.commit,
+		};
+	}
+
+	await storyQueries.upsertStoryDataCacheByStoryId(story.id, cachedData, generatedNarratives, querySources);
 
 	return {
 		queryData,
 		code,
-		narratives: generatedNarratives ?? {},
+		narratives,
 		queriesRefreshed: Object.keys(freshData).length,
 	};
 }
@@ -345,6 +397,7 @@ async function refreshDynamicCode(
 	target: StoryRefreshTarget,
 	version: { id: string; title: string; code: string; format: StoryFormat; isLiveTextDynamic: boolean },
 	queryData: StoryQueryData,
+	options: { persistLatestCode: boolean },
 ): Promise<string> {
 	if (!version.isLiveTextDynamic || version.format !== 'classic') {
 		return version.code;
@@ -356,6 +409,9 @@ async function refreshDynamicCode(
 	);
 	if (!newCode) {
 		return version.code;
+	}
+	if (!options.persistLatestCode) {
+		return newCode;
 	}
 	const isSaved = await storyQueries.updateVersionCodeIfLatest(storyId, version.id, newCode);
 	return isSaved ? newCode : version.code;

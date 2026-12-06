@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ArrowUpRight, UserRound } from 'lucide-react';
 import type { SyntheticEvent } from 'react';
-import type { StoryVersionChange, StoryVersionVia } from '@nao/shared/types';
+import type { StoryFilterSelections } from '@nao/shared/sql-template';
+import type { StoryVersionChange, StoryVersionOrigin, StoryVersionVia } from '@nao/shared/types';
 
 import { RotateCwFadingClock } from '@/components/icons/rotate-cw-fading-clock';
 import { Avatar } from '@/components/ui/avatar';
@@ -22,6 +23,14 @@ import { cn } from '@/lib/utils';
 export interface StoryVersionEntry {
 	createdAt: string | Date;
 	change?: StoryVersionChange | null;
+	origin?: StoryVersionOrigin | null;
+	refreshCommit?: StoryVersionRefreshCommitSummary | null;
+}
+
+export interface StoryVersionRefreshCommitSummary {
+	id: string;
+	versionNumber: number;
+	filterSnapshot?: StoryFilterSelections;
 }
 
 export interface StoryVersionNavProps {
@@ -56,6 +65,7 @@ const VIA_LABELS: Record<StoryVersionVia, string> = {
 	editor: 'Manual edit',
 	mcp: 'MCP',
 	copy: 'Copied',
+	live_refresh: 'Live refresh',
 };
 
 export function StoryVersionNav({

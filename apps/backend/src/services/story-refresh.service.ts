@@ -1,4 +1,6 @@
 import { NO_CACHE_SCHEDULE } from '@nao/shared';
+import type { StoryFilterSelections } from '@nao/shared/sql-template';
+import type { StoryRefreshCommit } from '@nao/shared/story-refresh';
 import { TRPCError } from '@trpc/server';
 
 import type { DBStory } from '../db/abstractSchema';
@@ -32,6 +34,7 @@ interface ManualRefreshOptions {
 	/** Recorded as the one who refreshed; the queries still run as the story owner. */
 	actorUserId: string;
 	billingAccessVerifiedProjectId?: string;
+	filterSnapshot?: StoryFilterSelections;
 }
 
 export async function updateStoryLiveSettings(storyId: string, settings: StoryLiveSettings): Promise<void> {
@@ -76,7 +79,7 @@ export async function unscheduleStoryRefreshJob(storyId: string): Promise<void> 
 export async function refreshStoryManually(
 	story: DBStory,
 	options: ManualRefreshOptions,
-): Promise<{ queryData: StoryQueryData; cachedAt: Date }> {
+): Promise<{ queryData: StoryQueryData; cachedAt: Date; commit: StoryRefreshCommit | null }> {
 	assertStoryCanRefresh(story);
 	const projectId = story.projectId ?? (await storyQueries.getStoryProjectId(story.id));
 	if (!projectId) {
@@ -92,9 +95,15 @@ export async function refreshStoryManually(
 	});
 	try {
 		return await withKeyedLock(`story:${story.id}`, async () => {
-			const { queryData, queriesRefreshed } = await refreshStoryForActivity(story.id, activity.id, {
+			const result = await refreshStoryForActivity(story.id, activity.id, {
 				billingAccessVerifiedProjectId: options.billingAccessVerifiedProjectId,
+				commit: {
+					trigger: 'manual',
+					actorUserId: options.actorUserId,
+					filterSnapshot: options.filterSnapshot,
+				},
 			});
+			const { queryData, queriesRefreshed } = result;
 			if (queriesRefreshed > 0) {
 				await notifyStoryRefreshed({
 					projectId,
@@ -120,7 +129,7 @@ export async function refreshStoryManually(
 				chatId: story.chatId,
 				metadata: { type: 'refresh', trigger: 'manual', queriesRefreshed },
 			});
-			return { queryData, cachedAt: new Date() };
+			return { queryData, cachedAt: new Date(), commit: result.commit ?? null };
 		});
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);

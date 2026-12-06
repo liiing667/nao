@@ -9,6 +9,11 @@ interface ShownStoryFilters {
 }
 
 const shownStoryFiltersStore = new ValueStore<ShownStoryFilters | null>(null);
+const storyFilterSnapshots = new Map<string, StoryFilterSelections>();
+
+export function getStoryFilterSnapshot(storyId: string | null | undefined): StoryFilterSelections {
+	return storyId ? (storyFilterSnapshots.get(storyId) ?? {}) : {};
+}
 
 export function getShownStoryFiltersRequestBody(): { storyFilters?: ShownStoryFilters } {
 	const storyFilters = shownStoryFiltersStore.getSnapshot();
@@ -17,12 +22,20 @@ export function getShownStoryFiltersRequestBody(): { storyFilters?: ShownStoryFi
 
 export function useShowStoryFilters(storyId: string | null, selections: StoryFilterSelections): void {
 	useEffect(() => {
+		if (storyId) {
+			if (Object.keys(selections).length === 0) {
+				storyFilterSnapshots.delete(storyId);
+			} else {
+				storyFilterSnapshots.set(storyId, selections);
+			}
+		}
 		if (!storyId || Object.keys(selections).length === 0) {
 			return;
 		}
 		const shown = { storyId, selections };
 		shownStoryFiltersStore.set(shown);
 		return () => {
+			storyFilterSnapshots.delete(storyId);
 			if (shownStoryFiltersStore.getSnapshot() === shown) {
 				shownStoryFiltersStore.set(null);
 			}

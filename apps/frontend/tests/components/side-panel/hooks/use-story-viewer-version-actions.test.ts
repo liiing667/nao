@@ -46,6 +46,9 @@ vi.mock('@/main', () => ({
 			createStandaloneVersion: {
 				mutationOptions: () => ({}),
 			},
+			restoreRefreshCommit: {
+				mutationOptions: () => ({}),
+			},
 			getLatest: {
 				queryKey: ({ chatId, storySlug }: { chatId: string; storySlug: string }) => [
 					'latest',
@@ -62,6 +65,11 @@ vi.mock('@/main', () => ({
 					chatId,
 					storySlug,
 				],
+			},
+		},
+		standaloneCustomStory: {
+			restoreRefreshCommit: {
+				mutationOptions: () => ({}),
 			},
 		},
 	},
@@ -253,6 +261,40 @@ describe('useStoryViewerVersionActions', () => {
 		});
 
 		expect(result.current.saveError).toMatch(/newer version/);
+	});
+
+	it('restores a complete live refresh snapshot through its rollback commit', async () => {
+		const goToLatestVersion = vi.fn();
+		const { result } = renderHook(() =>
+			useStoryViewerVersionActions({
+				chatId: 'chat-a',
+				storySlug: 'story-a',
+				storyTitle: 'Story A',
+				currentVersionCode: '# Refresh v8',
+				currentVersionNumber: 8,
+				currentVersionRefreshCommit: { id: 'commit-8', versionNumber: 8 },
+				latestVersionNumber: 9,
+				hasUnsavedChanges: false,
+				isViewingLatest: false,
+				goToLatestVersion,
+				codeViewRef,
+				getCurrentCode: () => '# Refresh v8',
+				viewMode: 'preview',
+				setViewMode: vi.fn(),
+			}),
+		);
+
+		await act(async () => {
+			await result.current.handleRestore();
+		});
+
+		expect(mocks.mutateAsync).toHaveBeenCalledWith({
+			chatId: 'chat-a',
+			storySlug: 'story-a',
+			restoreVersionNumber: 8,
+		});
+		expect(mocks.invalidateQueries).toHaveBeenCalled();
+		expect(goToLatestVersion).toHaveBeenCalledOnce();
 	});
 });
 

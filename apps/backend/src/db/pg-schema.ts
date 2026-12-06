@@ -47,9 +47,12 @@ import {
 	STORY_ACTIONS,
 	STORY_FORMATS,
 	STORY_SOURCES,
+	STORY_REFRESH_TRIGGERS,
 	STORY_VERSION_ORIGINS,
 	USER_ROLES,
 } from '@nao/shared/types';
+import type { StoryFilterSelections } from '@nao/shared/sql-template';
+import type { StoryRefreshCommitArtifact } from '@nao/shared/story-refresh';
 import { type ProviderMetadata } from 'ai';
 import { sql } from 'drizzle-orm';
 import {
@@ -1590,6 +1593,36 @@ export const storyVersion = pgTable(
 	(t) => [
 		index('story_version_storyId_idx').on(t.storyId),
 		unique('story_version_story_version_unique').on(t.storyId, t.version),
+	],
+);
+
+export const storyRefreshCommit = pgTable(
+	'story_refresh_commit',
+	{
+		id: text('id')
+			.$defaultFn(() => crypto.randomUUID())
+			.primaryKey(),
+		storyId: text('story_id')
+			.notNull()
+			.references(() => story.id, { onDelete: 'cascade' }),
+		storyVersionId: text('story_version_id')
+			.notNull()
+			.references(() => storyVersion.id, { onDelete: 'cascade' })
+			.unique(),
+		parentVersionNumber: integer('parent_version_number').notNull(),
+		versionNumber: integer('version_number').notNull(),
+		trigger: text('trigger', { enum: STORY_REFRESH_TRIGGERS }).notNull(),
+		actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
+		activityId: text('activity_id'),
+		filterSnapshot: jsonb('filter_snapshot').$type<StoryFilterSelections>(),
+		artifact: jsonb('artifact').$type<StoryRefreshCommitArtifact>(),
+		artifactDigest: text('artifact_digest').notNull(),
+		queryCount: integer('query_count').default(0).notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+	},
+	(t) => [
+		index('story_refresh_commit_storyId_idx').on(t.storyId),
+		index('story_refresh_commit_activityId_idx').on(t.activityId),
 	],
 );
 

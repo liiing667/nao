@@ -16,6 +16,7 @@ import * as activityQueries from '../queries/activity.queries';
 import * as projectQueries from '../queries/project.queries';
 import * as sharedStoryQueries from '../queries/shared-story.queries';
 import * as storyQueries from '../queries/story.queries';
+import * as storyRefreshCommitQueries from '../queries/story-refresh-commit.queries';
 import * as storyViewerDataCacheQueries from '../queries/story-viewer-data-cache.queries';
 import { readStoryChartPluginSources } from '../services/chart-plugin';
 import {
@@ -396,6 +397,11 @@ export const sharedStoryRoutes = {
 				throw new TRPCError({ code: 'NOT_FOUND', message: 'Story version not found.' });
 			}
 
+			const refreshCommit = await storyRefreshCommitQueries.getStoryRefreshCommitByVersionId(version.id);
+			if (refreshCommit?.artifact && shared.userId === ctx.user.id) {
+				return { queryData: refreshCommit.artifact.queryData };
+			}
+
 			if (!shared.chatId) {
 				return { queryData: (await getStandaloneStoryQueryData(shared.storyId, version.code)).queryData };
 			}
@@ -492,45 +498,61 @@ export const sharedStoryRoutes = {
 				: getStoryQuerySqlByStoryId(shared.storyId, input.queryId, input.selections);
 		}),
 
-	refreshData: cloudBillingShareAccessProcedure.input(z.object({ storyId: z.string() })).mutation(async ({ ctx }) => {
-		const shared = ctx.resource;
-		const { storyOwnerId, canRefresh } = await getStoryRefreshAccess(shared.storyId, ctx.user.id, ctx.userRole);
-		if (!storyOwnerId) {
-			throw new TRPCError({ code: 'FORBIDDEN', message: 'Live Story has no execution owner.' });
-		}
-		if (!canRefresh) {
-			throw new TRPCError({ code: 'FORBIDDEN', message: 'Only the Story owner or an admin can refresh this.' });
-		}
-		const story = await storyQueries.getStoryById(shared.storyId);
-		if (!story) {
-			throw new TRPCError({ code: 'NOT_FOUND', message: 'Story not found.' });
-		}
-		assertStoryCanRefresh(story);
-		const activity = await activityQueries.startStoryRefreshActivity({
-			projectId: shared.projectId,
-			userId: storyOwnerId,
-			storyId: shared.storyId,
-			chatId: shared.chatId,
-			trigger: 'manual',
-		});
-		return withKeyedLock(`story:${shared.storyId}`, async () => {
-			const { queryData, queriesRefreshed } = await refreshStoryForActivity(shared.storyId, activity.id, {
-				billingAccessVerifiedProjectId: shared.projectId,
-			});
-			await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
-			logAnalyticsEvent({
+	refreshData: cloudBillingShareAccessProcedure
+		.input(
+			z.object({
+				storyId: z.string(),
+				filterSnapshot: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
+			}),
+		)
+		.mutation(async ({ input, ctx }) => {
+			const shared = ctx.resource;
+			const { storyOwnerId, canRefresh } = await getStoryRefreshAccess(shared.storyId, ctx.user.id, ctx.userRole);
+			if (!storyOwnerId) {
+				throw new TRPCError({ code: 'FORBIDDEN', message: 'Live Story has no execution owner.' });
+			}
+			if (!canRefresh) {
+				throw new TRPCError({
+					code: 'FORBIDDEN',
+					message: 'Only the Story owner or an admin can refresh this.',
+				});
+			}
+			const story = await storyQueries.getStoryById(shared.storyId);
+			if (!story) {
+				throw new TRPCError({ code: 'NOT_FOUND', message: 'Story not found.' });
+			}
+			assertStoryCanRefresh(story);
+			const activity = await activityQueries.startStoryRefreshActivity({
 				projectId: shared.projectId,
-				type: 'refresh',
-				assetType: 'story',
-				actorUserId: ctx.user.id,
+				userId: storyOwnerId,
 				storyId: shared.storyId,
 				chatId: shared.chatId,
-				sharedStoryId: shared.id,
-				metadata: { type: 'refresh', trigger: 'manual', queriesRefreshed },
+				trigger: 'manual',
 			});
-			return { queryData, cachedAt: new Date() };
-		});
-	}),
+			return withKeyedLock(`story:${shared.storyId}`, async () => {
+				const refreshResult = await refreshStoryForActivity(shared.storyId, activity.id, {
+					billingAccessVerifiedProjectId: shared.projectId,
+					commit: {
+						trigger: 'manual',
+						actorUserId: ctx.user.id,
+						filterSnapshot: input.filterSnapshot,
+					},
+				});
+				const { queryData, queriesRefreshed } = refreshResult;
+				await storyViewerDataCacheQueries.deleteStoryViewerDataCache(story.id);
+				logAnalyticsEvent({
+					projectId: shared.projectId,
+					type: 'refresh',
+					assetType: 'story',
+					actorUserId: ctx.user.id,
+					storyId: shared.storyId,
+					chatId: shared.chatId,
+					sharedStoryId: shared.id,
+					metadata: { type: 'refresh', trigger: 'manual', queriesRefreshed },
+				});
+				return { queryData, cachedAt: new Date(), commit: refreshResult.commit ?? null };
+			});
+		}),
 
 	getSharedStoryInfo: projectProtectedProcedure.input(storyToShareInput).query(async ({ input, ctx }) => {
 		const notShared = {

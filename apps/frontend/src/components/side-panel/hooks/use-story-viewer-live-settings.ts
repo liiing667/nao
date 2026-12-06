@@ -1,6 +1,14 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import type { StoryFilterSelections } from '@nao/shared/sql-template';
+import type { StoryRefreshCommitEvent } from '@nao/shared/story-refresh';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsStoryRefreshing } from '@/hooks/use-is-story-refreshing';
+import {
+	publishStoryRefreshCommit,
+	storyRefreshEventMatchesTarget,
+	subscribeStoryRefreshCommits,
+} from '@/lib/story-refresh-bus';
+import { getStoryFilterSnapshot } from '@/stores/shown-story-filters';
 import { trpc } from '@/main';
 
 export type LiveStoryTarget = { chatId: string; storySlug: string } | { storyId: string };
@@ -74,6 +82,11 @@ export const useStoryViewerLiveSettings = (params: UseStoryViewerLiveSettingsPar
 			invalidateStory(),
 			invalidateLiveQueryData(),
 			queryClient.invalidateQueries({ queryKey: trpc.automation.feed.queryKey() }),
+			queryClient.invalidateQueries(trpc.story.getFilteredQueryData.pathFilter()),
+			queryClient.invalidateQueries(trpc.story.getStandaloneFilteredQueryData.pathFilter()),
+			queryClient.invalidateQueries(trpc.storyShare.getFilteredQueryData.pathFilter()),
+			queryClient.invalidateQueries(trpc.story.getVersionQueryData.pathFilter()),
+			queryClient.invalidateQueries(trpc.story.getStandaloneVersionQueryData.pathFilter()),
 		];
 		if (chatStory && storyId) {
 			invalidations.push(
@@ -83,6 +96,20 @@ export const useStoryViewerLiveSettings = (params: UseStoryViewerLiveSettingsPar
 		return Promise.all(invalidations);
 	};
 
+	const invalidateRefreshFailure = () => invalidateStory();
+
+	useEffect(() => {
+		return subscribeStoryRefreshCommits((event: StoryRefreshCommitEvent) => {
+			const target = { storyId, chatId: chatStory?.chatId, storySlug: chatStory?.storySlug };
+			if (!storyRefreshEventMatchesTarget(event, target)) {
+				return;
+			}
+			void invalidateRefreshedStory();
+		});
+		// The invalidation closure reads stable query client and per-story target values.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [storyId, chatStory?.chatId, chatStory?.storySlug, queryClient]);
+
 	const updateLiveSettingsMutation = useMutation(
 		trpc.story.updateLiveSettings.mutationOptions({ onSuccess: invalidateStory }),
 	);
@@ -90,10 +117,40 @@ export const useStoryViewerLiveSettings = (params: UseStoryViewerLiveSettingsPar
 		trpc.story.updateStandaloneLiveSettings.mutationOptions({ onSuccess: invalidateStory }),
 	);
 	const refreshDataMutation = useMutation(
-		trpc.story.refreshData.mutationOptions({ onSettled: invalidateRefreshedStory }),
+		trpc.story.refreshData.mutationOptions({
+			onSuccess: async (result) => {
+				await invalidateRefreshedStory();
+				if (result.commit) {
+					publishStoryRefreshCommit({
+						type: 'story-refresh-committed',
+						commit: result.commit,
+						chatId: chatStory?.chatId ?? null,
+						storySlug: chatStory?.storySlug ?? null,
+					});
+				}
+			},
+			onError: () => {
+				void invalidateStory();
+			},
+		}),
 	);
 	const refreshStandaloneDataMutation = useMutation(
-		trpc.story.refreshStandaloneData.mutationOptions({ onSettled: invalidateRefreshedStory }),
+		trpc.story.refreshStandaloneData.mutationOptions({
+			onSuccess: async (result) => {
+				await invalidateRefreshedStory();
+				if (result.commit) {
+					publishStoryRefreshCommit({
+						type: 'story-refresh-committed',
+						commit: result.commit,
+						chatId: null,
+						storySlug: standaloneStory?.storyId ?? null,
+					});
+				}
+			},
+			onError: () => {
+				void invalidateStory();
+			},
+		}),
 	);
 
 	const handleSaveSettings = useCallback(
@@ -107,13 +164,20 @@ export const useStoryViewerLiveSettings = (params: UseStoryViewerLiveSettingsPar
 		[chatStory, standaloneStory, updateLiveSettingsMutation, updateStandaloneLiveSettingsMutation],
 	);
 
-	const handleRefreshData = useCallback(() => {
-		if (chatStory) {
-			refreshDataMutation.mutate(chatStory);
-		} else if (standaloneStory) {
-			refreshStandaloneDataMutation.mutate(standaloneStory);
-		}
-	}, [chatStory, standaloneStory, refreshDataMutation, refreshStandaloneDataMutation]);
+	const handleRefreshData = useCallback(
+		(filterSnapshot?: StoryFilterSelections) => {
+			const snapshot = filterSnapshot ?? getStoryFilterSnapshot(storyId);
+			const hasSnapshot = Object.keys(snapshot).length > 0;
+			if (chatStory) {
+				refreshDataMutation.mutate(hasSnapshot ? { ...chatStory, filterSnapshot: snapshot } : chatStory);
+			} else if (standaloneStory) {
+				refreshStandaloneDataMutation.mutate(
+					hasSnapshot ? { ...standaloneStory, filterSnapshot: snapshot } : standaloneStory,
+				);
+			}
+		},
+		[chatStory, refreshDataMutation, refreshStandaloneDataMutation, standaloneStory, storyId],
+	);
 	const isChatStoryRefreshing = useIsStoryRefreshing(trpc.story.refreshData.mutationKey(), chatStory ?? {});
 	const isStandaloneStoryRefreshing = useIsStoryRefreshing(
 		trpc.story.refreshStandaloneData.mutationKey(),

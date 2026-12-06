@@ -113,6 +113,9 @@ export type NewStory = typeof sqliteSchema.story.$inferInsert;
 export type DBStoryVersion = typeof sqliteSchema.storyVersion.$inferSelect;
 export type NewStoryVersion = typeof sqliteSchema.storyVersion.$inferInsert;
 
+export type DBStoryRefreshCommit = typeof sqliteSchema.storyRefreshCommit.$inferSelect;
+export type NewStoryRefreshCommit = typeof sqliteSchema.storyRefreshCommit.$inferInsert;
+
 export type DBStoryFileBlob = typeof sqliteSchema.storyFileBlob.$inferSelect;
 export type NewStoryFileBlob = typeof sqliteSchema.storyFileBlob.$inferInsert;
 

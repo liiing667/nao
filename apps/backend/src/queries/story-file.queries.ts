@@ -143,6 +143,61 @@ export async function getVersionFile(
 	return row ?? null;
 }
 
+export async function copyVersionFiles(
+	sourceVersionId: string,
+	targetVersionId: string,
+	executor: DBExecutor = db,
+): Promise<DBStoryFile[]> {
+	const files = await listVersionFiles(sourceVersionId, executor);
+	if (files.length === 0) {
+		return [];
+	}
+	await upsertFileBlobs(
+		files.map((file) => file.content),
+		executor,
+	);
+	return executor
+		.insert(s.storyFile)
+		.values(
+			files.map((file) => ({
+				storyVersionId: targetVersionId,
+				path: file.path,
+				contentHash: hashContent(file.content),
+			})),
+		)
+		.returning()
+		.execute();
+}
+
+export async function copyVersionBundle(
+	sourceVersionId: string,
+	targetVersionId: string,
+	executor: DBExecutor = db,
+): Promise<void> {
+	const [bundle] = await executor
+		.select()
+		.from(s.storyBundle)
+		.where(eq(s.storyBundle.storyVersionId, sourceVersionId))
+		.execute();
+	if (!bundle) {
+		return;
+	}
+	await executor
+		.insert(s.storyBundle)
+		.values({
+			storyVersionId: targetVersionId,
+			kind: bundle.kind,
+			bundle: bundle.bundle,
+			pageShell: bundle.pageShell,
+			bundleError: bundle.bundleError,
+			thumbnail: bundle.thumbnail,
+			thumbnailTheme: bundle.thumbnailTheme,
+			builtAt: new Date(),
+		})
+		.onConflictDoNothing()
+		.execute();
+}
+
 type CutVersionInput = {
 	storyId: string;
 	action: DBStoryVersion['action'];

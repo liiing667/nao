@@ -4,6 +4,7 @@ import { z } from 'zod/v4';
 
 import * as projectQueries from '../queries/project.queries';
 import * as storyQueries from '../queries/story.queries';
+import * as storyRefreshCommitQueries from '../queries/story-refresh-commit.queries';
 import { readStoryChartPluginSources } from '../services/chart-plugin';
 import {
 	getActiveThemeForStory,
@@ -17,6 +18,7 @@ import { listCustomStoryModels, runCustomStoryModel } from '../services/custom-s
 import { getCustomStoryStateByStoryId, setCustomStoryStateByStoryId } from '../services/custom-story-state';
 import { readStoryImages } from '../services/story-image';
 import { readStoryMapBoundary } from '../services/story-map-boundary';
+import { restoreStoryRefreshCommit } from '../services/story-refresh-commit.service';
 import { listStoryVersionChanges } from '../services/story-version-history';
 import { logAnalyticsEvent } from '../utils/analytics-event';
 import {
@@ -59,18 +61,38 @@ export const standaloneCustomStoryRoutes = {
 			storyQueries.listStoryVersionsByStoryId(ctx.story.id),
 			listStoryVersionChanges(ctx.story, ctx.user.id),
 		]);
+		const refreshCommits = await storyRefreshCommitQueries.listStoryRefreshCommitsByStoryId(ctx.story.id);
+		const refreshCommitsByVersion = new Map(refreshCommits.map((commit) => [commit.storyVersionId, commit]));
 		return {
 			id: ctx.story.id,
 			title: ctx.story.title,
 			slug: ctx.story.slug,
 			archivedAt: ctx.story.archivedAt,
-			versions: versions.map(({ version, createdAt }) => ({
+			versions: versions.map(({ version, createdAt, id }) => ({
 				version,
 				createdAt,
 				change: changes.get(version) ?? null,
+				refreshCommit: refreshCommitsByVersion.get(id)
+					? {
+							id: refreshCommitsByVersion.get(id)!.id,
+							versionNumber: refreshCommitsByVersion.get(id)!.versionNumber,
+							filterSnapshot: refreshCommitsByVersion.get(id)!.filterSnapshot ?? {},
+						}
+					: null,
 			})),
 		};
 	}),
+
+	restoreRefreshCommit: standaloneOwnerProcedure
+		.input(z.object({ restoreVersionNumber: z.number().int().positive() }))
+		.mutation(async ({ ctx, input }) => {
+			await restoreStoryRefreshCommit({
+				storyId: ctx.story.id,
+				restoreVersionNumber: input.restoreVersionNumber,
+				actorUserId: ctx.user.id,
+			});
+			return { success: true as const };
+		}),
 
 	getVersion: standaloneOwnerProcedure.input(z.object({ versionNumber })).query(async ({ ctx, input }) => {
 		try {
