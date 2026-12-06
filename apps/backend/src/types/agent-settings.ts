@@ -2,6 +2,7 @@ import type { SqlQueryTagConfig } from '@nao/shared/sql-query-tag';
 import type { LlmSelectedModel, SemanticLayerMode } from '@nao/shared/types';
 
 import type { DecisionModel } from './decision';
+import type { ModelFailoverSettings } from './model-failover';
 
 export type WebSearchMode = 'provider';
 
@@ -42,4 +43,6 @@ export interface AgentSettings {
 		/** Model subagents run on; null or absent means the model of the chat that spawned them. */
 		model?: LlmSelectedModel | null;
 	};
+	/** Primary-to-backup timeout transfer and fallback channel queue policy. */
+	modelFailover?: ModelFailoverSettings;
 }

@@ -29,6 +29,7 @@ import type {
 	LlmAccessMode,
 	LlmModelIdsByConfig,
 	LlmProvider,
+	LlmSelectedModel,
 	NotificationChannel,
 	RepoProvider,
 } from '@nao/shared/types';
@@ -78,7 +79,21 @@ import {
 	AutomationIntegrationResult,
 } from '../types/automation';
 import { BILLING_STATUSES } from '../types/billing';
-import { ForkMetadata, MESSAGE_SOURCES, StopReason, ToolState, UIMessagePartType } from '../types/chat';
+import {
+	ForkMetadata,
+	MESSAGE_SOURCES,
+	StopReason,
+	type TokenCost,
+	type TokenUsage,
+	ToolState,
+	UIMessagePartType,
+} from '../types/chat';
+import type {
+	ModelFailoverAttemptStatus,
+	ModelFailoverBillingStatus,
+	ModelFailoverRole,
+	ModelFailoverRunStatus,
+} from '../types/model-failover';
 import {
 	CONTEXT_RECOMMENDATION_CATEGORIES,
 	CONTEXT_RECOMMENDATION_FIX_KINDS,
@@ -2737,4 +2752,104 @@ export const agentStreamChunk = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 	},
 	(t) => [primaryKey({ columns: [t.streamId, t.seq] }), index('agent_stream_chunk_createdAt_idx').on(t.createdAt)],
+);
+
+export const modelFailoverRun = pgTable(
+	'model_failover_run',
+	{
+		id: text('id')
+			.$defaultFn(() => crypto.randomUUID())
+			.primaryKey(),
+		projectId: text('project_id')
+			.notNull()
+			.references(() => project.id, { onDelete: 'cascade' }),
+		chatId: text('chat_id').references(() => chat.id, { onDelete: 'cascade' }),
+		messageId: text('message_id'),
+		userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+		source: text('source').notNull().default('chat'),
+		requestedProvider: text('requested_provider').$type<LlmProvider>().notNull(),
+		requestedModelId: text('requested_model_id').notNull(),
+		requestedConfigId: text('requested_config_id'),
+		selectedProvider: text('selected_provider').$type<LlmProvider>(),
+		selectedModelId: text('selected_model_id'),
+		selectedConfigId: text('selected_config_id'),
+		status: text('status', {
+			enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] satisfies ModelFailoverRunStatus[],
+		}).notNull(),
+		timeoutMs: integer('timeout_ms').notNull(),
+		maxConcurrency: integer('max_concurrency').notNull(),
+		fallbackChain: jsonb('fallback_chain').$type<LlmSelectedModel[]>().notNull(),
+		errorMessage: text('error_message'),
+		startedAt: timestamp('started_at'),
+		finishedAt: timestamp('finished_at'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+	},
+	(t) => [
+		index('model_failover_run_project_createdAt_idx').on(t.projectId, t.createdAt),
+		index('model_failover_run_chatId_idx').on(t.chatId),
+		index('model_failover_run_messageId_idx').on(t.messageId),
+		index('model_failover_run_status_idx').on(t.status),
+	],
+);
+
+export const modelFailoverAttempt = pgTable(
+	'model_failover_attempt',
+	{
+		id: text('id')
+			.$defaultFn(() => crypto.randomUUID())
+			.primaryKey(),
+		runId: text('run_id')
+			.notNull()
+			.references(() => modelFailoverRun.id, { onDelete: 'cascade' }),
+		projectId: text('project_id')
+			.notNull()
+			.references(() => project.id, { onDelete: 'cascade' }),
+		chatId: text('chat_id').references(() => chat.id, { onDelete: 'cascade' }),
+		userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+		sequence: integer('sequence').notNull(),
+		role: text('role', { enum: ['primary', 'fallback'] satisfies ModelFailoverRole[] }).notNull(),
+		channelKey: text('channel_key').notNull(),
+		provider: text('provider').$type<LlmProvider>().notNull(),
+		modelId: text('model_id').notNull(),
+		llmConfigId: text('llm_config_id'),
+		status: text('status', {
+			enum: [
+				'queued',
+				'waiting',
+				'running',
+				'succeeded',
+				'timed_out',
+				'failed',
+				'cancelled',
+			] satisfies ModelFailoverAttemptStatus[],
+		}).notNull(),
+		queuePosition: integer('queue_position'),
+		concurrencyLimit: integer('concurrency_limit').notNull(),
+		startedAt: timestamp('started_at'),
+		finishedAt: timestamp('finished_at'),
+		waitMs: integer('wait_ms'),
+		durationMs: integer('duration_ms'),
+		timeoutMs: integer('timeout_ms').notNull(),
+		errorCode: text('error_code'),
+		errorMessage: text('error_message'),
+		usage: jsonb('usage').$type<TokenUsage | null>(),
+		cost: jsonb('cost').$type<TokenCost | null>(),
+		costUsd: doublePrecision('cost_usd').notNull().default(0),
+		billingStatus: text('billing_status', {
+			enum: ['not_billed', 'billable', 'billed', 'skipped'] satisfies ModelFailoverBillingStatus[],
+		})
+			.notNull()
+			.default('not_billed'),
+		billingKey: text('billing_key'),
+		billingMessageId: text('billing_message_id'),
+		providerRequestId: text('provider_request_id'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+	},
+	(t) => [
+		uniqueIndex('model_failover_attempt_billing_key_unique').on(t.billingKey),
+		index('model_failover_attempt_run_sequence_idx').on(t.runId, t.sequence),
+		index('model_failover_attempt_project_createdAt_idx').on(t.projectId, t.createdAt),
+		index('model_failover_attempt_channel_status_idx').on(t.channelKey, t.status),
+		index('model_failover_attempt_chatId_idx').on(t.chatId),
+	],
 );

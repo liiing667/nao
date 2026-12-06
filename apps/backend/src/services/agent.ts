@@ -40,6 +40,7 @@ import {
 import { Effect } from 'effect';
 
 import type { ManagedAiUsageContext } from '../agents/managed-ai';
+import { ModelFailoverCoordinator } from '../agents/model-failover-model';
 import type { AgentProfile } from '../agents/profiles/types';
 import {
 	disableModelReasoning,
@@ -100,6 +101,7 @@ import {
 	resolveProviderSettings,
 } from '../utils/llm';
 import { logger } from '../utils/logger';
+import { resolveModelFailoverCoordinator } from '../utils/model-failover-plan';
 import { pruneReasoningBeforeCurrentTurn, sanitizeToolCalls } from '../utils/model-message';
 import { extractConfiguredDatabases, readProjectContext } from '../utils/nao-config';
 import { getAssistantMessageTrackingProperties } from '../utils/posthog.utils';
@@ -427,6 +429,22 @@ export class AgentService {
 			projectQueries.getCustomBoundaries(chat.projectId),
 			safeInitializeSkills(chat.projectId),
 		]);
+		const failoverCoordinator = await resolveModelFailoverCoordinator({
+			projectId: chat.projectId,
+			userId: chat.userId,
+			chatId: chat.id,
+			primarySelection: resolvedLlmSelectedModel,
+			primaryConfig: modelConfig,
+			agentSettings,
+			usageContext,
+		}).catch((error) => {
+			logger.error('Failed to initialize model failover coordinator', {
+				source: 'agent',
+				projectId: chat.projectId,
+				context: { chatId: chat.id, error: String(error) },
+			});
+			return null;
+		});
 		const toolContext = await this._getToolContext({
 			projectId: chat.projectId,
 			chatId: chat.id,
@@ -456,6 +474,7 @@ export class AgentService {
 			toolContext,
 			userGroupAccess,
 			usageContext,
+			failoverCoordinator ?? undefined,
 		);
 		this._agents.set(chat.id, agent);
 		this._keepStoryEditLocks(chat.id);
@@ -575,6 +594,17 @@ export class AgentService {
 
 export const MAX_OUTPUT_TOKENS = 16_000;
 
+const EMPTY_TOKEN_USAGE: TokenUsage = {
+	inputTotalTokens: undefined,
+	inputNoCacheTokens: undefined,
+	inputCacheReadTokens: undefined,
+	inputCacheWriteTokens: undefined,
+	outputTotalTokens: undefined,
+	outputTextTokens: undefined,
+	outputReasoningTokens: undefined,
+	totalTokens: undefined,
+};
+
 export class AgentManager {
 	private readonly _agent: ToolLoopAgent<never, AgentTools, OutputInterface>;
 	private readonly _finished: Promise<void>;
@@ -597,16 +627,20 @@ export class AgentManager {
 		private readonly _toolContext: ToolContext,
 		private readonly _userGroupAccess: AgentUserGroupAccess,
 		private readonly _usageContext: ManagedAiUsageContext,
+		private readonly _failover?: ModelFailoverCoordinator,
 	) {
 		this._finished = new Promise((resolve) => {
 			this._resolveFinished = resolve;
+		});
+		this._failover?.setOnUpdate((run) => {
+			this._streamWriter?.write({ type: 'data-modelFailover', data: run });
 		});
 		const callSettings = this._modelConfig.callSettings ?? {};
 		const provider = this._modelSelection.provider;
 		const providerOptions = this._protectInternalToolResults();
 		const providerParams = Object.values(providerOptions)[0];
 		this._agent = new ToolLoopAgent({
-			model: this._modelConfig.model,
+			model: this._failover?.createLanguageModel() ?? this._modelConfig.model,
 			providerOptions,
 			tools: this._agentTools,
 			maxOutputTokens: this._maxOutputTokens,
@@ -747,6 +781,7 @@ export class AgentManager {
 		let result: StreamTextResult<AgentTools, OutputInterface> | undefined;
 		const assistantMessageId = crypto.randomUUID();
 		this._usageContext.messageId = assistantMessageId;
+		this._failover?.setMessageId(assistantMessageId);
 		const toolErrors = new Set<unknown>();
 		const handleError = (err: unknown): string => {
 			error = err;
@@ -824,6 +859,8 @@ export class AgentManager {
 					if (opts.tracking) {
 						this._trackMessageSent(opts.tracking, settledMessage, stopReason, error);
 					}
+					const actualModelSelection = this.getActualModelSelection();
+					const cost = await this._computeCost(tokenUsage);
 					await chatQueries.upsertMessage({
 						...settledMessage,
 						chatId: this.chat.id,
@@ -832,10 +869,17 @@ export class AgentManager {
 						stopReason,
 						error,
 						tokenUsage,
-						llmProvider: this._modelSelection.provider,
-						llmModelId: this._modelSelection.modelId,
-						llmConfigId: this._modelSelection.llmConfigId,
+						llmProvider: actualModelSelection.provider,
+						llmModelId: actualModelSelection.modelId,
+						llmConfigId: actualModelSelection.llmConfigId,
 					});
+					if (!e.isAborted && !error && tokenUsage) {
+						await this._failover?.settleTurnBilling({
+							messageId: assistantMessageId,
+							usage: tokenUsage,
+							cost,
+						});
+					}
 				} finally {
 					this._finish();
 				}
@@ -1026,7 +1070,7 @@ export class AgentManager {
 		posthog.capture(this.chat.userId, PostHogEvent.MessageSent, {
 			project_id: this.chat.projectId,
 			chat_id: this.chat.id,
-			model_id: this._modelSelection.modelId,
+			model_id: this.getActualModelSelection().modelId,
 			is_new_chat: tracking.isNewChat,
 			source: this._profile.source,
 			domain_host: tracking.domainHost,
@@ -1041,9 +1085,9 @@ export class AgentManager {
 			projectId: this.chat.projectId,
 			chatId: this.chat.id,
 			messages: uiMessages,
-			provider: this._modelSelection.provider,
-			modelId: this._modelSelection.modelId,
-			llmConfigId: this._modelSelection.llmConfigId,
+			provider: this.getActualModelSelection().provider,
+			modelId: this.getActualModelSelection().modelId,
+			llmConfigId: this.getActualModelSelection().llmConfigId,
 			runId: this._usageContext.runId,
 			billingMode: this._usageContext.billingMode,
 		});
@@ -1228,18 +1272,18 @@ export class AgentManager {
 		};
 	}
 
-	private async _computeCost(usage: TokenUsage, costs?: ModelCosts): Promise<TokenCost> {
+	private async _computeCost(usage: TokenUsage | undefined, costs?: ModelCosts): Promise<TokenCost> {
+		const selection = this.getActualModelSelection();
 		const customModels = await getProjectDeclaredModels(this.chat.projectId)
 			.then(
 				(sources) =>
 					sources.find(
 						(source) =>
-							source.provider === this._modelSelection.provider &&
-							source.llmConfigId === this._modelSelection.llmConfigId,
+							source.provider === selection.provider && source.llmConfigId === selection.llmConfigId,
 					)?.models ?? [],
 			)
 			.catch(() => []);
-		return convertToCost(usage, this._modelSelection.provider, this._modelSelection.modelId, customModels, costs);
+		return convertToCost(usage ?? EMPTY_TOKEN_USAGE, selection.provider, selection.modelId, customModels, costs);
 	}
 
 	checkIsUserOwner(userId: string): boolean {
@@ -1438,11 +1482,15 @@ export class AgentManager {
 	}
 
 	getModelId(): string {
-		return this._modelSelection.modelId;
+		return this.getActualModelSelection().modelId;
 	}
 
 	getModelSelection(): LlmSelectedModel {
-		return { ...this._modelSelection };
+		return { ...this.getActualModelSelection() };
+	}
+
+	getActualModelSelection(): LlmSelectedModel {
+		return this._failover?.getActualSelection() ?? this._modelSelection;
 	}
 }
 

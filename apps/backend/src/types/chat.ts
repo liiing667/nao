@@ -25,6 +25,7 @@ import z from 'zod/v4';
 import { getTools, uiToolset } from '../agents/tools';
 import type { onboardingTools } from '../agents/tools/onboarding';
 import { DBAutomationRun, MessageFeedback } from '../db/abstractSchema';
+import type { ModelFailoverRun } from './model-failover';
 import { llmSelectedModelSchema } from './llm';
 
 export interface ForkMetadata {
@@ -137,6 +138,8 @@ export type MessageCustomDataParts = {
 	compactionSummaryStarted: null;
 	/** Sent when the conversation compaction summary is finished */
 	compaction: CompactionPart;
+	/** Snapshot of a primary-to-backup transfer and its attempt ledger */
+	modelFailover: ModelFailoverRun;
 	/** A message the user sent while the agent was running, picked up between two steps */
 	steer: SteerPart;
 };

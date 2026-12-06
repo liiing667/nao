@@ -1470,6 +1470,15 @@ export const projectRoutes = {
 						model: llmSelectedModelSchema.nullable().optional(),
 					})
 					.optional(),
+				modelFailover: z
+					.object({
+						enabled: z.boolean(),
+						fallback: llmSelectedModelSchema.nullable(),
+						timeoutMs: z.number().int().min(250).max(120_000),
+						maxConcurrency: z.number().int().min(1).max(16),
+						queueTimeoutMs: z.number().int().min(250).max(60_000).optional(),
+					})
+					.optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -1486,6 +1495,7 @@ export const projectRoutes = {
 				webSearch: { ...existing.webSearch, ...input.webSearch },
 				semanticLayer: { ...existing.semanticLayer, ...input.semanticLayer },
 				subagent: { ...existing.subagent, ...input.subagent },
+				modelFailover: input.modelFailover ?? existing.modelFailover,
 			};
 			posthog.capture(ctx.user.id, PostHogEvent.ProjectAgentSettingsUpdated, {
 				project_id: ctx.project.id,

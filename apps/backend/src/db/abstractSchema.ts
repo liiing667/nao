@@ -276,4 +276,9 @@ export type NewMcpUserToken = typeof sqliteSchema.mcpUserToken.$inferInsert;
 export type DBSandboxSecret = typeof sqliteSchema.sandboxSecret.$inferSelect;
 export type NewSandboxSecret = typeof sqliteSchema.sandboxSecret.$inferInsert;
 
+export type DBModelFailoverRun = typeof sqliteSchema.modelFailoverRun.$inferSelect;
+export type NewModelFailoverRun = typeof sqliteSchema.modelFailoverRun.$inferInsert;
+export type DBModelFailoverAttempt = typeof sqliteSchema.modelFailoverAttempt.$inferSelect;
+export type NewModelFailoverAttempt = typeof sqliteSchema.modelFailoverAttempt.$inferInsert;
+
 export default allSchema as typeof sqliteSchema;

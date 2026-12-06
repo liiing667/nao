@@ -29,6 +29,7 @@ import { mcpEndpointRoutes } from './mcp-endpoint.routes';
 import { mcpOAuthClientsRoutes } from './mcp-oauth-clients.routes';
 import { memberBudgetRoutes } from './member-budget.routes';
 import { memoryRoutes } from './memory.routes';
+import { modelFailoverRoutes } from './model-failover.routes';
 import { monitoringRoutes } from './monitoring.routes';
 import { notificationRoutes } from './notification.routes';
 import { onboardingRoutes } from './onboarding.routes';
@@ -62,6 +63,7 @@ export const trpcRouter = router({
 	branding: brandingRoutes,
 	budget: budgetRoutes,
 	memberBudget: memberBudgetRoutes,
+	modelFailover: modelFailoverRoutes,
 	embed: embedRoutes,
 	chart: chartRoutes,
 	chartPlugin: chartPluginRoutes,

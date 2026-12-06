@@ -259,7 +259,7 @@ const AssistantMessageReadonly = memo(
 
 					{(model || finishedAt != null) && (
 						<div className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-							{model && <MessageModelLabel model={model} />}
+							{model && <MessageModelLabel model={model} messageId={message.id} />}
 							{model && finishedAt != null && <span aria-hidden>·</span>}
 							{finishedAt != null && (
 								<AnswerDuration startedAt={answerStartedAt} finishedAt={finishedAt} />
