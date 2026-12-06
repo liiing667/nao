@@ -17,6 +17,7 @@ import { buildDownloadResponse, type QueryDataMap } from '../utils/story-downloa
 import { createTool } from '../utils/tools';
 import { getActiveThemeForProject } from './custom-story';
 import { emailService } from './email';
+import type { AutomationRunLedger } from './automation-run-ledger.service';
 import {
 	createGithubAutomationTools,
 	getGithubToolDescriptions,
@@ -50,13 +51,14 @@ type AutomationToolInput = {
 	integrations: AutomationIntegrationConfig;
 	automationId?: string;
 	currentRunId?: string;
+	runLedger?: AutomationRunLedger;
 };
 
 export function createAutomationTools(input: AutomationToolInput): Record<string, unknown> {
 	return {
 		...createHistoryTools(input.automationId, input.currentRunId),
-		...createEmailTools(input.projectId, input.integrations),
-		...createSlackTools(input.projectId, input.chatId, input.integrations),
+		...createEmailTools(input.projectId, input.integrations, input.runLedger),
+		...createSlackTools(input.projectId, input.chatId, input.integrations, input.runLedger),
 		...createGithubAutomationTools({
 			githubToken: input.githubToken,
 			config: input.integrations.github ?? { enabled: false, repositories: [] },
@@ -138,7 +140,11 @@ export function getRequiredGithubAutomationToolNames(integrations: AutomationInt
 	return getRequiredGithubToolNames(integrations.github);
 }
 
-function createEmailTools(projectId: string, integrations: AutomationIntegrationConfig): Record<string, unknown> {
+function createEmailTools(
+	projectId: string,
+	integrations: AutomationIntegrationConfig,
+	runLedger?: AutomationRunLedger,
+): Record<string, unknown> {
 	const config = integrations.email;
 	if (!config?.enabled) {
 		return {};
@@ -153,7 +159,7 @@ function createEmailTools(projectId: string, integrations: AutomationIntegration
 				html: z.string().min(1).optional(),
 				text: z.string().min(1).optional(),
 			}),
-			execute: async ({ recipients, subject, html, text }, context: ToolContext) => {
+			execute: async ({ recipients, subject, html, text }, context: ToolContext, options) => {
 				if (!emailService.isEnabled()) {
 					throw new Error('SMTP email is not configured.');
 				}
@@ -171,21 +177,45 @@ function createEmailTools(projectId: string, integrations: AutomationIntegration
 				await assertOwnerCanEmailRecipients(projectId, context.userId, resolvedRecipients);
 				await Promise.all(
 					resolvedRecipients.map((recipient) =>
-						emailService.sendEmail(
-							recipient,
-							{
-								subject: resolvedSubject,
-								html: content,
-								attachments: emailAttachments,
-							},
-							{ throwOnError: true },
-						),
+						sendEmailWithLedger(runLedger, options?.toolCallId, recipient, async () => {
+							await emailService.sendEmail(
+								recipient,
+								{
+									subject: resolvedSubject,
+									html: content,
+									attachments: emailAttachments,
+								},
+								{ throwOnError: true },
+							);
+							return { recipient };
+						}),
 					),
 				);
 				return { ok: true, recipients: resolvedRecipients, attachments: attachments.map((a) => a.filename) };
 			},
 		}),
 	};
+}
+
+async function sendEmailWithLedger<T>(
+	ledger: AutomationRunLedger | undefined,
+	toolCallId: string | undefined,
+	recipient: string,
+	send: () => Promise<T>,
+): Promise<T> {
+	if (!ledger) {
+		return send();
+	}
+	return ledger.recordDelivery({
+		stepKey: `delivery:${toolCallId ?? crypto.randomUUID()}:email:${recipient}`,
+		parentToolCallId: toolCallId,
+		toolName: 'send_automation_email',
+		channel: 'email',
+		destination: recipient,
+		request: { recipient },
+		revocable: false,
+		execute: async () => ({ output: await send(), ok: true }),
+	});
 }
 
 /** Checked right before delivery, so a member removed while the report was rendering no longer receives it. */
@@ -204,6 +234,7 @@ function createSlackTools(
 	projectId: string,
 	chatId: string,
 	integrations: AutomationIntegrationConfig,
+	runLedger?: AutomationRunLedger,
 ): Record<string, unknown> {
 	const config = integrations.slack;
 	if (!config?.enabled) {
@@ -222,11 +253,12 @@ function createSlackTools(
 		targets: SlackChannelThread[],
 		text: string,
 		isReply: boolean,
+		toolCallId: string | undefined,
 	): Promise<SlackChannelDelivery[]> {
 		const deliveries: SlackChannelDelivery[] = [];
 		let isChatLinked = isReply;
 		for (const target of targets) {
-			const delivery = await postToChannel(target, text, !isChatLinked);
+			const delivery = await postToChannel(target, text, !isChatLinked, toolCallId);
 			isChatLinked ||= delivery.ok;
 			deliveries.push(delivery);
 		}
@@ -237,16 +269,57 @@ function createSlackTools(
 		target: SlackChannelThread,
 		text: string,
 		linkChat: boolean,
+		toolCallId: string | undefined,
 	): Promise<SlackChannelDelivery> {
-		try {
-			const result = await slackService.postMessage(projectId, target.channel, text, {
-				chatId: linkChat ? chatId : undefined,
-				threadId: target.threadId,
-			});
-			return { channel: target.channel, ok: true, threadId: result.threadId };
-		} catch (error) {
-			return { channel: target.channel, ok: false, error: getErrorMessage(error) };
+		const stepKey = `delivery:${toolCallId ?? crypto.randomUUID()}:slack:${target.channel}:${target.threadId ?? 'top'}`;
+		const send = async (): Promise<SlackChannelDelivery & { messageTs?: string }> => {
+			try {
+				const result = await slackService.postMessage(projectId, target.channel, text, {
+					chatId: linkChat ? chatId : undefined,
+					threadId: target.threadId,
+				});
+				return { channel: target.channel, ok: true, threadId: result.threadId, messageTs: result.ts };
+			} catch (error) {
+				return { channel: target.channel, ok: false, error: getErrorMessage(error) };
+			}
+		};
+
+		if (!runLedger) {
+			const delivery = await send();
+			return {
+				channel: delivery.channel,
+				ok: delivery.ok,
+				threadId: delivery.threadId,
+				error: delivery.error,
+			};
 		}
+
+		return runLedger.recordDelivery({
+			stepKey,
+			parentToolCallId: toolCallId,
+			toolName: 'send_automation_slack_message',
+			channel: 'slack',
+			destination: target.channel,
+			request: { text, threadId: target.threadId ?? null },
+			revocable: true,
+			execute: async () => {
+				const delivery = await send();
+				const output: SlackChannelDelivery = {
+					channel: delivery.channel,
+					ok: delivery.ok,
+					threadId: delivery.threadId,
+					error: delivery.error,
+				};
+				return {
+					output,
+					ok: delivery.ok,
+					error: delivery.error,
+					externalType: 'slack_message',
+					externalId: delivery.messageTs ?? null,
+					destination: delivery.channel,
+				};
+			},
+		});
 	}
 
 	async function attachArtifacts(
@@ -336,8 +409,13 @@ function createSlackTools(
 						'Reuse the `threadId` returned by a previous call to post this message inside that thread instead of the channel.',
 					),
 			}),
-			execute: async ({ text, thread_id }, context: ToolContext) => {
-				const posts = await postToChannels(resolveTargets(thread_id), text, Boolean(thread_id));
+			execute: async ({ text, thread_id }, context: ToolContext, options) => {
+				const posts = await postToChannels(
+					resolveTargets(thread_id),
+					text,
+					Boolean(thread_id),
+					options?.toolCallId,
+				);
 				const delivered = posts.filter((delivery) => delivery.ok && delivery.threadId);
 				const threadId = thread_id ?? delivered[0]?.threadId;
 				if (!threadId || delivered.length === 0) {

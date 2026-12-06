@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	getAutomationById: vi.fn(),
+	getAutomationRunById: vi.fn(),
 	createAutomationRun: vi.fn(),
 	attachRunChat: vi.fn(),
 	completeAutomationRun: vi.fn(),
@@ -9,24 +10,42 @@ const mocks = vi.hoisted(() => ({
 	createChat: vi.fn(),
 	getChat: vi.fn(),
 	getChatMessages: vi.fn(),
+	upsertMessage: vi.fn(),
 	getUser: vi.fn(),
 	getGithubToken: vi.fn(),
 	createAgent: vi.fn(),
+	listAutomationRunSteps: vi.fn(),
+	cancelAutomationRunSteps: vi.fn(),
+	markInterruptedAutomationRunSteps: vi.fn(),
+	createLedger: vi.fn(),
 }));
 
 vi.mock('../../src/queries/automation.queries', () => ({
 	getAutomationById: mocks.getAutomationById,
+	getAutomationRunById: mocks.getAutomationRunById,
 	createAutomationRun: mocks.createAutomationRun,
 	attachRunChat: mocks.attachRunChat,
 	completeAutomationRun: mocks.completeAutomationRun,
 	failAutomationRun: mocks.failAutomationRun,
 	setRunLlmConfig: vi.fn(),
 }));
+vi.mock('../../src/queries/automation-run-step.queries', () => ({
+	listAutomationRunSteps: mocks.listAutomationRunSteps,
+	cancelAutomationRunSteps: mocks.cancelAutomationRunSteps,
+	markInterruptedAutomationRunSteps: mocks.markInterruptedAutomationRunSteps,
+}));
+vi.mock('../../src/services/automation-run-ledger.service', () => ({
+	createAutomationRunLedger: mocks.createLedger,
+	AutomationRunCancelledError: class AutomationRunCancelledError extends Error {},
+}));
+vi.mock('../../src/agents/profiles/automation', () => ({
+	automationAgent: vi.fn(() => ({})),
+}));
 vi.mock('../../src/queries/chat.queries', () => ({
 	createChat: mocks.createChat,
 	getChat: mocks.getChat,
 	getChatMessages: mocks.getChatMessages,
-	upsertMessage: vi.fn(),
+	upsertMessage: mocks.upsertMessage,
 }));
 vi.mock('../../src/queries/user.queries', () => ({
 	getUser: mocks.getUser,
@@ -52,16 +71,19 @@ vi.mock('../../src/agents/tools', () => ({
 }));
 vi.mock('../../src/components/ai/automation-run-prompt', () => ({
 	renderAutomationRunPrompt: vi.fn(() => 'run automation'),
+	renderAutomationRunRecoveryPrompt: vi.fn(() => 'recovery checkpoint'),
 }));
 vi.mock('../../src/utils/logger', () => ({
 	logger: { info: vi.fn(), error: vi.fn() },
 }));
 
-import { interruptRunningAutomations, runAutomation } from '../../src/handlers/automation.handler';
+import { interruptRunningAutomations, resumeAutomationRun, runAutomation } from '../../src/handlers/automation.handler';
 
 describe('automation run integration results', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.getAutomationRunById.mockResolvedValue({ id: 'run-1', status: 'running' });
+		mocks.createLedger.mockReturnValue({ instrumentTools: (tools: unknown) => tools });
 		mocks.getAutomationById.mockResolvedValue({
 			id: 'automation-1',
 			projectId: 'project-1',
@@ -131,6 +153,62 @@ describe('automation run integration results', () => {
 				destination: 'sales team',
 			},
 		]);
+	});
+
+	it('resumes the original chat and checkpoint instead of creating another run chat', async () => {
+		mocks.createAutomationRun.mockResolvedValue({
+			id: 'run-1',
+			automationId: 'automation-1',
+			status: 'failed',
+			chatId: 'chat-existing',
+			retryCount: 1,
+		});
+		mocks.listAutomationRunSteps.mockResolvedValue([
+			{
+				id: 'step-story',
+				stepKey: 'tool:story-call',
+				kind: 'story',
+				toolName: 'story',
+				status: 'succeeded',
+				externalType: 'story',
+				externalId: 'story-1',
+				destination: 'Orders story',
+			},
+		]);
+		mocks.getChat.mockResolvedValue([{ id: 'chat-existing', messages: [] }]);
+		mocks.getChatMessages.mockResolvedValue([
+			{
+				id: 'message-1',
+				role: 'assistant',
+				parts: [
+					slackToolPart('call-1', {
+						ok: true,
+						threadId: 'slack:C0123456789:111.222',
+						deliveries: [{ channel: 'C0123456789', ok: true, threadId: 'slack:C0123456789:111.222' }],
+					}),
+				],
+			},
+		]);
+
+		await resumeAutomationRun({
+			id: 'run-1',
+			automationId: 'automation-1',
+			status: 'failed',
+			chatId: 'chat-existing',
+			retryCount: 1,
+		} as never);
+
+		expect(mocks.createChat).not.toHaveBeenCalled();
+		expect(mocks.attachRunChat).not.toHaveBeenCalled();
+		expect(mocks.listAutomationRunSteps).toHaveBeenCalledWith('run-1');
+		expect(mocks.upsertMessage).toHaveBeenCalledWith(
+			expect.objectContaining({ chatId: 'chat-existing', role: 'user', source: 'automation' }),
+			{ updateMetadata: false },
+		);
+		expect(mocks.completeAutomationRun).toHaveBeenCalledWith(
+			'run-1',
+			expect.arrayContaining([expect.objectContaining({ type: 'slack', destination: 'C0123456789', ok: true })]),
+		);
 	});
 
 	it.each([

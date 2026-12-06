@@ -13,7 +13,12 @@ import { CronExpressionParser } from 'cron-parser';
 import { z } from 'zod/v4';
 
 import { env } from '../env';
-import { AUTOMATION_JOB_NAME, startAutomationRun } from '../handlers/automation.handler';
+import {
+	AUTOMATION_JOB_NAME,
+	cancelAutomationRunExecution,
+	startAutomationRun,
+	startRetriedAutomationRun,
+} from '../handlers/automation.handler';
 import type {
 	AutomationWithAccess,
 	AutomationWithSchedule,
@@ -23,7 +28,6 @@ import * as automationQueries from '../queries/automation.queries';
 import * as chatQueries from '../queries/chat.queries';
 import * as projectQueries from '../queries/project.queries';
 import * as scheduledJobQueries from '../queries/scheduled-job.queries';
-import { agentService } from '../services/agent';
 import { startAutomationEditChat } from '../services/automation-editor.service';
 import { canRoleReceiveContextEvents } from '../services/automation-event-triggers.service';
 import { canRoleReceiveChatFeedback } from '../services/automation-feedback-trigger.service';
@@ -308,6 +312,37 @@ export const automationRoutes = {
 		});
 	}),
 
+	getRun: automationReadProcedure.input(z.object({ runId: z.string() })).query(async ({ ctx, input }) => {
+		const { getAutomationRunDetail } = await import('../services/automation-run-recovery.service');
+		const detail = await getAutomationRunDetail(ctx.project.id, ctx.user.id, input.runId);
+		if (!detail) {
+			throw new TRPCError({ code: 'NOT_FOUND', message: `Automation run not found: ${input.runId}` });
+		}
+		return detail;
+	}),
+
+	retryRun: automationMutationProcedure.input(z.object({ runId: z.string() })).mutation(async ({ ctx, input }) => {
+		const run = await getEditableRun(ctx.project.id, ctx.user.id, input.runId);
+		if (!run) {
+			throw new TRPCError({ code: 'NOT_FOUND', message: `Automation run not found: ${input.runId}` });
+		}
+		if (run.status === 'running') {
+			throw new TRPCError({ code: 'CONFLICT', message: 'This automation run is already running.' });
+		}
+		const reopened = await automationQueries.reopenAutomationRunForRetry(input.runId);
+		if (!reopened) {
+			throw new TRPCError({ code: 'CONFLICT', message: 'This automation run cannot be retried.' });
+		}
+		return startRetriedAutomationRun(reopened);
+	}),
+
+	revokeRunStep: automationProcedure
+		.input(z.object({ runId: z.string(), stepId: z.string() }))
+		.mutation(async ({ ctx, input }) => {
+			const { revokeAutomationRunStep } = await import('../services/automation-run-recovery.service');
+			return revokeAutomationRunStep(ctx.project.id, ctx.user.id, input.runId, input.stepId);
+		}),
+
 	/**
 	 * Cancels an in-flight automation run. Aborts the agent stream when it's
 	 * still alive on this process, and always force-flips the DB row from
@@ -323,15 +358,11 @@ export const automationRoutes = {
 			return { ...run, alreadyTerminal: true as const };
 		}
 
-		if (run.chatId) {
-			agentService.get(run.chatId)?.stop();
-		}
-		const updated = await automationQueries.cancelAutomationRun(input.runId);
-		const fresh = await automationQueries.getProjectAutomationRun(ctx.project.id, input.runId);
-		if (!fresh) {
+		const result = await cancelAutomationRunExecution(input.runId);
+		if (!result.run) {
 			throw new TRPCError({ code: 'NOT_FOUND', message: `Automation run not found: ${input.runId}` });
 		}
-		return { ...fresh, alreadyTerminal: !updated };
+		return { ...result.run, alreadyTerminal: !result.cancelled };
 	}),
 
 	unreadCount: automationReadProcedure.query(async ({ ctx }): Promise<number> => {

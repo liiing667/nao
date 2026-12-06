@@ -6,7 +6,11 @@ import {
 	getAutomationIntegrationToolDescriptions,
 	getAutomationIntegrationToolNames,
 } from '../../services/automation-tools';
-import type { AutomationIntegrationConfig, AutomationTriggerEvent } from '../../types/automation';
+import type {
+	AutomationIntegrationConfig,
+	AutomationRunRecoveryStepSummary,
+	AutomationTriggerEvent,
+} from '../../types/automation';
 import { AutomationTriggerEventSection } from './automation-trigger-event-prompt';
 
 type AutomationRunPromptProps = {
@@ -18,6 +22,64 @@ type AutomationRunPromptProps = {
 
 export function renderAutomationRunPrompt(props: AutomationRunPromptProps): string {
 	return renderToMarkdown(<AutomationRunPrompt {...props} />);
+}
+
+export function renderAutomationRunRecoveryPrompt(input: {
+	retryCount: number;
+	steps: AutomationRunRecoveryStepSummary[];
+}): string {
+	return renderToMarkdown(<AutomationRunRecoveryPrompt {...input} />);
+}
+
+function AutomationRunRecoveryPrompt({
+	retryCount,
+	steps,
+}: {
+	retryCount: number;
+	steps: AutomationRunRecoveryStepSummary[];
+}) {
+	const completedSteps = steps.filter((step) => step.status === 'succeeded' || step.status === 'revoked');
+	const unfinishedSteps = steps.filter(
+		(step) =>
+			step.status === 'pending' ||
+			step.status === 'running' ||
+			step.status === 'failed' ||
+			step.status === 'cancelled',
+	);
+
+	return (
+		<Block>
+			<Title>Automation run recovery</Title>
+			<Span>
+				This is recovery attempt {retryCount}. The run database already recorded the following steps and
+				external results. Treat successful external effects as committed: reuse their ids and do not create
+				another story, issue, message, email, or notification for them. Continue only with the unfinished work.
+			</Span>
+			<List>
+				{completedSteps.map((step) => (
+					<ListItem key={step.id}>
+						<Code>{step.toolName ?? step.kind}</Code> succeeded
+						{step.destination ? ` for ${step.destination}` : ''}
+						{step.externalId ? ` (external reference: ${step.externalId})` : ''}.
+					</ListItem>
+				))}
+				{unfinishedSteps.map((step) => (
+					<ListItem key={step.id}>
+						<Code>{step.toolName ?? step.kind}</Code> is {step.status}
+						{step.errorMessage ? `: ${step.errorMessage}` : ''}. Retry or complete only this unfinished
+						step.
+					</ListItem>
+				))}
+				{steps.length === 0 && (
+					<ListItem>No prior step records were found; continue from the original prompt.</ListItem>
+				)}
+			</List>
+			<Span>
+				After the remaining work is complete, summarize the run and list every delivery that exists in the
+				checkpoint. If a required outbound tool was already completed successfully, do not call it again.
+			</Span>
+		</Block>
+	);
 }
 
 function AutomationRunPrompt({ prompt, integrations, userEmail, triggerEvent }: AutomationRunPromptProps) {

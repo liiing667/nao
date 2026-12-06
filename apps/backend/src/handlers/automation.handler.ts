@@ -2,13 +2,15 @@ import type { InferUIMessageChunk } from 'ai';
 import { getToolName, isToolUIPart, readUIMessageStream } from 'ai';
 
 import { automationAgent } from '../agents/profiles/automation';
-import { renderAutomationRunPrompt } from '../components/ai/automation-run-prompt';
+import { renderAutomationRunPrompt, renderAutomationRunRecoveryPrompt } from '../components/ai/automation-run-prompt';
 import type { DBAutomationRun, DBScheduledJob } from '../db/abstractSchema';
 import type { AutomationWithSchedule } from '../queries/automation.queries';
 import * as automationQueries from '../queries/automation.queries';
+import * as automationRunStepQueries from '../queries/automation-run-step.queries';
 import * as chatQueries from '../queries/chat.queries';
 import * as userQueries from '../queries/user.queries';
 import { type AgentManager, agentService } from '../services/agent';
+import { createAutomationRunLedger } from '../services/automation-run-ledger.service';
 import {
 	AUTOMATION_INTEGRATION_TOOL_NAMES,
 	type AutomationIntegrationToolName,
@@ -21,16 +23,18 @@ import { mcpService } from '../services/mcp';
 import type { JobScope } from '../services/scheduler.service';
 import { skillService } from '../services/skill';
 import type { AutomationIntegrationResult, AutomationRunTrigger, AutomationTriggerEvent } from '../types/automation';
-import type { UIMessage, UIMessagePart } from '../types/chat';
+import type { UIChat, UIMessage, UIMessagePart } from '../types/chat';
 import { logger } from '../utils/logger';
 
 export const AUTOMATION_JOB_NAME = 'automation.run';
 const STREAM_PERSIST_INTERVAL_MS = 1_000;
 const AUTOMATION_RUN_INTERRUPTED_MESSAGE = 'The automation run was interrupted because the server running it stopped.';
+const AUTOMATION_RUN_CANCELLED_MESSAGE = 'The automation run was cancelled by the user.';
 const INTERRUPTED_AGENT_WAIT_MS = 5_000;
 
 interface RunningAutomation {
 	isInterrupted: boolean;
+	interruptMessage?: string;
 	agent?: Pick<AgentManager, 'stop' | 'waitUntilFinished'>;
 }
 
@@ -52,6 +56,7 @@ type RunAutomationOptions = {
 	billingAccessVerifiedProjectId?: string;
 	requireEnabled?: boolean;
 	triggerEvent?: AutomationTriggerEvent;
+	resume?: boolean;
 };
 
 export async function automationHandler(payload: AutomationJobPayload, _job?: DBScheduledJob): Promise<void> {
@@ -98,7 +103,7 @@ export async function runAutomation(
 	{ billingAccessVerifiedProjectId, requireEnabled = false, trigger, triggerEvent }: RunAutomationOptions,
 ): Promise<DBAutomationRun> {
 	const { automation, run } = await createAutomationRun(automationId, { requireEnabled, trigger });
-	return finishAutomationRun(automation, run, { billingAccessVerifiedProjectId, triggerEvent });
+	return finishAutomationRun(automation, run, { billingAccessVerifiedProjectId, triggerEvent, resume: false });
 }
 
 export async function startAutomationRun(
@@ -106,8 +111,45 @@ export async function startAutomationRun(
 	{ billingAccessVerifiedProjectId, requireEnabled = false, trigger, triggerEvent }: RunAutomationOptions,
 ): Promise<DBAutomationRun> {
 	const { automation, run } = await createAutomationRun(automationId, { requireEnabled, trigger });
-	void finishAutomationRun(automation, run, { billingAccessVerifiedProjectId, triggerEvent }).catch(() => undefined);
+	void finishAutomationRun(automation, run, { billingAccessVerifiedProjectId, triggerEvent, resume: false }).catch(
+		() => undefined,
+	);
 	return run;
+}
+
+/** Starts a reopened run in the background while preserving its original chat and checkpoint rows. */
+export function startRetriedAutomationRun(run: DBAutomationRun): DBAutomationRun {
+	void resumeAutomationRun(run).catch(() => undefined);
+	return run;
+}
+
+export async function resumeAutomationRun(run: DBAutomationRun): Promise<DBAutomationRun> {
+	const automation = await automationQueries.getAutomationById(run.automationId);
+	if (!automation) {
+		throw new Error(`Automation not found: ${run.automationId}`);
+	}
+	return finishAutomationRun(automation, run, {
+		resume: true,
+		billingAccessVerifiedProjectId: automation.projectId,
+	});
+}
+
+/** Cancels the in-process agent immediately and persists the run and its unfinished steps. */
+export async function cancelAutomationRunExecution(
+	runId: string,
+): Promise<{ run: DBAutomationRun | null; cancelled: boolean }> {
+	const running = runningAutomations.get(runId);
+	if (running) {
+		running.isInterrupted = true;
+		running.interruptMessage = AUTOMATION_RUN_CANCELLED_MESSAGE;
+	}
+	running?.agent?.stop();
+	const cancelled = await automationQueries.cancelAutomationRun(runId);
+	await automationRunStepQueries.cancelAutomationRunSteps(runId);
+	if (running?.agent) {
+		await waitForAgentToSettle(runId, running.agent);
+	}
+	return { run: await automationQueries.getAutomationRunById(runId), cancelled };
 }
 
 async function createAutomationRun(
@@ -138,38 +180,80 @@ async function finishAutomationRun(
 	{
 		billingAccessVerifiedProjectId,
 		triggerEvent,
-	}: Pick<RunAutomationOptions, 'billingAccessVerifiedProjectId' | 'triggerEvent'>,
+		resume = false,
+	}: Pick<RunAutomationOptions, 'billingAccessVerifiedProjectId' | 'triggerEvent' | 'resume'>,
 ): Promise<DBAutomationRun> {
 	const automationId = automation.id;
 	const running: RunningAutomation = { isInterrupted: false };
 	runningAutomations.set(run.id, running);
 	try {
+		const currentRun = await automationQueries.getAutomationRunById(run.id);
+		if (currentRun?.status === 'cancelled') {
+			throw new Error(AUTOMATION_RUN_CANCELLED_MESSAGE);
+		}
 		const automationUser = await userQueries.getUser({ id: automation.userId });
 		if (!automationUser) {
 			throw new Error(`Automation user not found: ${automation.userId}`);
 		}
 
-		const [chat] = await chatQueries.createChat(
-			{
-				title: `${automation.title} run`,
-				userId: automation.userId,
-				projectId: automation.projectId,
-			},
-			{
-				text: renderAutomationRunPrompt({
-					prompt: automation.prompt,
-					integrations: automation.integrations,
-					userEmail: automationUser.email,
-					triggerEvent,
-				}),
-				source: 'automation',
-			},
-		);
-		await automationQueries.attachRunChat(run.id, chat.id);
+		let chatId = run.chatId;
+		let uiChat: UIChat;
+		if (resume && chatId) {
+			const [loadedChat] = await chatQueries.getChat(chatId);
+			if (!loadedChat) {
+				throw new Error(`Automation chat not found after recovery: ${chatId}`);
+			}
+			uiChat = loadedChat;
+			const steps = await automationRunStepQueries.listAutomationRunSteps(run.id);
+			const recoveryPrompt = renderAutomationRunRecoveryPrompt({
+				retryCount: run.retryCount ?? 1,
+				steps,
+			});
+			await chatQueries.upsertMessage(
+				{
+					id: crypto.randomUUID(),
+					chatId,
+					senderUserId: automation.userId,
+					role: 'user',
+					source: 'automation',
+					parts: [{ type: 'text', text: recoveryPrompt }],
+				},
+				{ updateMetadata: false },
+			);
+			const [recoveredChat] = await chatQueries.getChat(chatId);
+			if (!recoveredChat) {
+				throw new Error(`Automation chat disappeared during recovery: ${chatId}`);
+			}
+			uiChat = recoveredChat;
+		} else {
+			const [chat] = await chatQueries.createChat(
+				{
+					title: `${automation.title} run`,
+					userId: automation.userId,
+					projectId: automation.projectId,
+				},
+				{
+					text: renderAutomationRunPrompt({
+						prompt: automation.prompt,
+						integrations: automation.integrations,
+						userEmail: automationUser.email,
+						triggerEvent,
+					}),
+					source: 'automation',
+				},
+			);
+			chatId = chat.id;
+			await automationQueries.attachRunChat(run.id, chatId);
 
-		const [uiChat] = await chatQueries.getChat(chat.id);
-		if (!uiChat) {
-			throw new Error(`Automation chat not found after creation: ${chat.id}`);
+			const [loadedChat] = await chatQueries.getChat(chatId);
+			if (!loadedChat) {
+				throw new Error(`Automation chat not found after creation: ${chatId}`);
+			}
+			uiChat = loadedChat;
+		}
+
+		if (!chatId) {
+			throw new Error(`Automation run ${run.id} has no chat after setup.`);
 		}
 
 		if (automation.mcpEnabled) {
@@ -179,13 +263,21 @@ async function finishAutomationRun(
 
 		const githubToken = await userQueries.getGithubToken(automation.userId);
 		const expectedTools = getAutomationIntegrationToolNames(automation.integrations);
+		const ledger = createAutomationRunLedger({
+			runId: run.id,
+			automationId: automation.id,
+			projectId: automation.projectId,
+			ownerUserId: automation.userId,
+			automationTitle: automation.title,
+		});
 		const integrationTools = createAutomationTools({
 			automationId: automation.id,
 			currentRunId: run.id,
 			projectId: automation.projectId,
-			chatId: chat.id,
+			chatId,
 			githubToken,
 			integrations: automation.integrations,
+			runLedger: ledger,
 		});
 		const agent = await agentService.create(
 			{ ...uiChat, userId: automation.userId, projectId: automation.projectId },
@@ -196,7 +288,9 @@ async function finishAutomationRun(
 						...(automation.llmConfigId && { llmConfigId: automation.llmConfigId }),
 					}
 				: undefined,
-			automationAgent(automation, integrationTools),
+			automationAgent(automation, integrationTools, {
+				instrumentTools: (tools) => ledger.instrumentTools(tools),
+			}),
 			{ billingAccessVerifiedProjectId },
 		);
 		await automationQueries.setRunLlmConfig(run.id, agent.getModelSelection().llmConfigId ?? null);
@@ -214,14 +308,21 @@ async function finishAutomationRun(
 		}
 		running.agent = agent;
 		const stream = agent.stream(uiChat.messages, { timezone: automation.timezone ?? undefined });
-		const streamError = await drainAndPersistStream(stream, chat.id, () => agent.isStopped);
+		const streamError = await drainAndPersistStream(stream, chatId, () => agent.isStopped);
 
-		const messages = await chatQueries.getChatMessages(chat.id);
-		const assistantMessage = [...messages].reverse().find((m) => m.role === 'assistant');
-		const integrationResults = extractIntegrationResults(assistantMessage?.parts ?? []);
+		if (running.isInterrupted) {
+			throw new Error(running.interruptMessage ?? AUTOMATION_RUN_CANCELLED_MESSAGE);
+		}
+
+		const messages = await chatQueries.getChatMessages(chatId);
+		const assistantMessages = messages.filter((message) => message.role === 'assistant');
+		const assistantParts = assistantMessages.flatMap((message) => message.parts ?? []);
+		const integrationResults = dedupeIntegrationResults(
+			assistantMessages.flatMap((message) => extractIntegrationResults(message.parts ?? [])),
+		);
 		const calledTools = new Set(integrationResults.map((entry) => entry.label));
 		const missingTools = expectedTools.filter((tool) => !calledTools.has(tool));
-		const allToolNames = (assistantMessage?.parts ?? []).filter(isToolUIPart).map((part) => getToolName(part));
+		const allToolNames = assistantParts.filter(isToolUIPart).map((part) => getToolName(part));
 
 		logger.info('Automation run finished agent loop', {
 			source: 'system',
@@ -246,7 +347,7 @@ async function finishAutomationRun(
 		}
 
 		await automationQueries.completeAutomationRun(run.id, integrationResults);
-		return { ...run, chatId: chat.id, status: 'completed', completedAt: new Date() };
+		return { ...run, chatId, status: 'completed', completedAt: new Date() };
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);
 		logger.error(`Automation run failed: ${message}`, {
@@ -276,8 +377,10 @@ async function finishAutomationRun(
  */
 async function interruptAutomationRun(runId: string, running: RunningAutomation): Promise<void> {
 	running.isInterrupted = true;
+	running.interruptMessage = AUTOMATION_RUN_INTERRUPTED_MESSAGE;
 	try {
 		await automationQueries.failAutomationRun(runId, AUTOMATION_RUN_INTERRUPTED_MESSAGE);
+		await automationRunStepQueries.markInterruptedAutomationRunSteps(runId).catch(() => undefined);
 	} finally {
 		running.agent?.stop();
 		await waitForAgentToSettle(runId, running.agent);
@@ -362,6 +465,25 @@ function isMessageInFlight(message: UIMessage): boolean {
 			return part.state === 'input-streaming' || part.state === 'input-available';
 		}
 		return 'state' in part && part.state === 'streaming';
+	});
+}
+
+function dedupeIntegrationResults(results: AutomationIntegrationResult[]): AutomationIntegrationResult[] {
+	const seen = new Set<string>();
+	return results.filter((result) => {
+		const key = [
+			result.type,
+			result.label,
+			result.destination ?? '',
+			result.url ?? '',
+			result.ok ? 'ok' : 'failed',
+			result.message ?? '',
+		].join('\u0000');
+		if (seen.has(key)) {
+			return false;
+		}
+		seen.add(key);
+		return true;
 	});
 }
 

@@ -1,7 +1,7 @@
 import { isQueryResultPartType } from '@nao/shared/execute-sql-parts';
 import { displayChart, executeSql } from '@nao/shared/tools';
 import type { NaoEventType } from '@nao/shared/types';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, sql, type SQL } from 'drizzle-orm';
 
 import s, {
 	type DBAutomation,
@@ -14,6 +14,7 @@ import s, {
 import { db, type DBTransaction } from '../db/db';
 import type { AutomationIntegrationResult } from '../types/automation';
 import { type AutomationRole, hasAutomationRole, resolveAutomationRoles } from './automation-share.queries';
+import * as automationRunStepQueries from './automation-run-step.queries';
 
 export const automationJobUniqueKey = (automationId: string): string => `automation:${automationId}`;
 const AUTOMATION_RUN_STALE_MS = 30 * 60 * 1_000;
@@ -410,6 +411,65 @@ export const createAutomationRun = async (data: NewAutomationRun): Promise<DBAut
 	return created;
 };
 
+export const getAutomationRunById = async (runId: string): Promise<DBAutomationRun | null> => {
+	const [row] = await db.select().from(s.automationRun).where(eq(s.automationRun.id, runId)).limit(1).execute();
+	return row ?? null;
+};
+
+/** Reopens a terminal run for resume while preserving its chats, steps, and external results. */
+export const reopenAutomationRunForRetry = async (runId: string): Promise<DBAutomationRun | null> => {
+	const [updated] = await db
+		.update(s.automationRun)
+		.set({
+			status: 'running',
+			completedAt: null,
+			errorMessage: null,
+			retryCount: sql`${s.automationRun.retryCount} + 1`,
+			resumedAt: new Date(),
+		})
+		.where(and(eq(s.automationRun.id, runId), inArray(s.automationRun.status, ['failed', 'cancelled'])))
+		.returning()
+		.execute();
+	return updated ?? null;
+};
+
+export const appendAutomationRunIntegrationResults = async (
+	runId: string,
+	results: AutomationIntegrationResult[],
+): Promise<void> => {
+	if (results.length === 0) {
+		return;
+	}
+	const [run] = await db
+		.select({ integrationResults: s.automationRun.integrationResults })
+		.from(s.automationRun)
+		.where(eq(s.automationRun.id, runId))
+		.limit(1)
+		.execute();
+	if (!run) {
+		return;
+	}
+	const merged = [...run.integrationResults];
+	for (const result of results) {
+		const key = integrationResultKey(result);
+		if (!merged.some((existing) => integrationResultKey(existing) === key)) {
+			merged.push(result);
+		}
+	}
+	await db.update(s.automationRun).set({ integrationResults: merged }).where(eq(s.automationRun.id, runId)).execute();
+};
+
+function integrationResultKey(result: AutomationIntegrationResult): string {
+	return [
+		result.type,
+		result.label,
+		result.destination ?? '',
+		result.url ?? '',
+		result.ok ? 'ok' : 'failed',
+		result.message ?? '',
+	].join('\u0000');
+}
+
 export const attachRunChat = async (runId: string, chatId: string): Promise<void> => {
 	await db.update(s.automationRun).set({ chatId }).where(eq(s.automationRun.id, runId)).execute();
 };
@@ -553,6 +613,9 @@ export const failStaleAutomationRuns = async (): Promise<number> => {
 		.where(and(eq(s.automationRun.status, 'running'), lte(s.automationRun.startedAt, cutoff)))
 		.returning({ id: s.automationRun.id })
 		.execute();
+	await Promise.all(
+		rows.map((row) => automationRunStepQueries.markInterruptedAutomationRunSteps(row.id).catch(() => undefined)),
+	);
 	return rows.length;
 };
 

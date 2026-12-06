@@ -9,6 +9,16 @@ export const createNotification = async (notification: NewNotification): Promise
 	return created;
 };
 
+export const getNotificationById = async (notificationId: string): Promise<DBNotification | null> => {
+	const [row] = await db
+		.select()
+		.from(s.notification)
+		.where(eq(s.notification.id, notificationId))
+		.limit(1)
+		.execute();
+	return row ?? null;
+};
+
 export const listNotifications = async (
 	userId: string,
 	projectId: string,
@@ -44,6 +54,17 @@ export const markRead = async (userId: string, notificationId: string, read = tr
 		.set({ readAt: read ? new Date() : null })
 		.where(and(eq(s.notification.id, notificationId), eq(s.notification.userId, userId)))
 		.execute();
+};
+
+export const deleteNotificationById = async (notificationId: string): Promise<void> => {
+	await db.delete(s.notification).where(eq(s.notification.id, notificationId)).execute();
+};
+
+export const updateNotificationPayload = async (
+	notificationId: string,
+	payload: Record<string, unknown>,
+): Promise<void> => {
+	await db.update(s.notification).set({ payload }).where(eq(s.notification.id, notificationId)).execute();
 };
 
 export const markAllRead = async (userId: string, projectId: string): Promise<void> => {

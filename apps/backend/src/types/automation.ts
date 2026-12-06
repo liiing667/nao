@@ -4,6 +4,46 @@ export const AUTOMATION_RUN_STATUSES = ['running', 'completed', 'failed', 'cance
 
 export type AutomationRunStatus = (typeof AUTOMATION_RUN_STATUSES)[number];
 
+export const AUTOMATION_RUN_STEP_STATUSES = [
+	'pending',
+	'running',
+	'succeeded',
+	'failed',
+	'cancelled',
+	'skipped',
+	'revoked',
+] as const;
+
+export type AutomationRunStepStatus = (typeof AUTOMATION_RUN_STEP_STATUSES)[number];
+
+export const AUTOMATION_RUN_STEP_KINDS = ['tool', 'delivery', 'story', 'notification'] as const;
+
+export type AutomationRunStepKind = (typeof AUTOMATION_RUN_STEP_KINDS)[number];
+
+export type AutomationRunStepExternalType =
+	| 'tool'
+	| 'email'
+	| 'slack_message'
+	| 'slack_thread'
+	| 'github_issue'
+	| 'github_pull_request'
+	| 'github_comment'
+	| 'story'
+	| 'notification';
+
+export type AutomationRunRecoveryStepSummary = {
+	id: string;
+	stepKey: string;
+	kind: AutomationRunStepKind;
+	toolName: string | null;
+	status: AutomationRunStepStatus;
+	externalType: string | null;
+	externalId: string | null;
+	destination: string | null;
+	errorMessage: string | null;
+	outputJson?: unknown;
+};
+
 /** What started an automation run. Runs from before triggers were recorded have none. */
 export const AUTOMATION_RUN_TRIGGERS = [
 	'schedule',

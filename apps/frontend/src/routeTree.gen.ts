@@ -52,6 +52,7 @@ import { Route as SidebarLayoutSettingsAppearanceRouteImport } from './routes/_s
 import { Route as SidebarLayoutSettingsAccountRouteImport } from './routes/_sidebar-layout.settings.account'
 import { Route as SidebarLayoutAutomationsNewRouteImport } from './routes/_sidebar-layout.automations.new'
 import { Route as SidebarLayoutAutomationsAutomationIdRouteImport } from './routes/_sidebar-layout.automations.$automationId'
+import { Route as SidebarLayoutAutomationRunsRunIdRouteImport } from './routes/_sidebar-layout.automation-runs.$runId'
 import { Route as SidebarLayoutChatLayoutChatIdRouteImport } from './routes/_sidebar-layout._chat-layout.$chatId'
 import { Route as SidebarLayoutSettingsProjectIndexRouteImport } from './routes/_sidebar-layout.settings.project.index'
 import { Route as SidebarLayoutSettingsOrganizationIndexRouteImport } from './routes/_sidebar-layout.settings.organization.index'
@@ -325,6 +326,12 @@ const SidebarLayoutAutomationsAutomationIdRoute =
     path: '/automations/$automationId',
     getParentRoute: () => SidebarLayoutRoute,
   } as any)
+const SidebarLayoutAutomationRunsRunIdRoute =
+  SidebarLayoutAutomationRunsRunIdRouteImport.update({
+    id: '/automation-runs/$runId',
+    path: '/automation-runs/$runId',
+    getParentRoute: () => SidebarLayoutRoute,
+  } as any)
 const SidebarLayoutChatLayoutChatIdRoute =
   SidebarLayoutChatLayoutChatIdRouteImport.update({
     id: '/$chatId',
@@ -552,6 +559,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SidebarLayoutSettingsRouteWithChildren
   '/$chatId': typeof SidebarLayoutChatLayoutChatIdRoute
   '/automations/$automationId': typeof SidebarLayoutAutomationsAutomationIdRoute
+  '/automation-runs/$runId': typeof SidebarLayoutAutomationRunsRunIdRoute
   '/automations/new': typeof SidebarLayoutAutomationsNewRoute
   '/settings/account': typeof SidebarLayoutSettingsAccountRoute
   '/settings/appearance': typeof SidebarLayoutSettingsAppearanceRoute
@@ -629,6 +637,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof SidebarLayoutOnboardingRoute
   '/$chatId': typeof SidebarLayoutChatLayoutChatIdRoute
   '/automations/$automationId': typeof SidebarLayoutAutomationsAutomationIdRoute
+  '/automation-runs/$runId': typeof SidebarLayoutAutomationRunsRunIdRoute
   '/automations/new': typeof SidebarLayoutAutomationsNewRoute
   '/settings/account': typeof SidebarLayoutSettingsAccountRoute
   '/settings/appearance': typeof SidebarLayoutSettingsAppearanceRoute
@@ -704,6 +713,7 @@ export interface FileRoutesById {
   '/_sidebar-layout/settings': typeof SidebarLayoutSettingsRouteWithChildren
   '/_sidebar-layout/_chat-layout/$chatId': typeof SidebarLayoutChatLayoutChatIdRoute
   '/_sidebar-layout/automations/$automationId': typeof SidebarLayoutAutomationsAutomationIdRoute
+  '/_sidebar-layout/automation-runs/$runId': typeof SidebarLayoutAutomationRunsRunIdRoute
   '/_sidebar-layout/automations/new': typeof SidebarLayoutAutomationsNewRoute
   '/_sidebar-layout/settings/account': typeof SidebarLayoutSettingsAccountRoute
   '/_sidebar-layout/settings/appearance': typeof SidebarLayoutSettingsAppearanceRoute
@@ -785,6 +795,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/$chatId'
     | '/automations/$automationId'
+    | '/automation-runs/$runId'
     | '/automations/new'
     | '/settings/account'
     | '/settings/appearance'
@@ -862,6 +873,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/$chatId'
     | '/automations/$automationId'
+    | '/automation-runs/$runId'
     | '/automations/new'
     | '/settings/account'
     | '/settings/appearance'
@@ -936,6 +948,7 @@ export interface FileRouteTypes {
     | '/_sidebar-layout/settings'
     | '/_sidebar-layout/_chat-layout/$chatId'
     | '/_sidebar-layout/automations/$automationId'
+    | '/_sidebar-layout/automation-runs/$runId'
     | '/_sidebar-layout/automations/new'
     | '/_sidebar-layout/settings/account'
     | '/_sidebar-layout/settings/appearance'
@@ -1314,6 +1327,13 @@ declare module '@tanstack/react-router' {
       path: '/automations/$automationId'
       fullPath: '/automations/$automationId'
       preLoaderRoute: typeof SidebarLayoutAutomationsAutomationIdRouteImport
+      parentRoute: typeof SidebarLayoutRoute
+    }
+    '/_sidebar-layout/automation-runs/$runId': {
+      id: '/_sidebar-layout/automation-runs/$runId'
+      path: '/automation-runs/$runId'
+      fullPath: '/automation-runs/$runId'
+      preLoaderRoute: typeof SidebarLayoutAutomationRunsRunIdRouteImport
       parentRoute: typeof SidebarLayoutRoute
     }
     '/_sidebar-layout/_chat-layout/$chatId': {
@@ -1798,6 +1818,7 @@ interface SidebarLayoutRouteChildren {
   SidebarLayoutOnboardingRoute: typeof SidebarLayoutOnboardingRoute
   SidebarLayoutSettingsRoute: typeof SidebarLayoutSettingsRouteWithChildren
   SidebarLayoutAutomationsAutomationIdRoute: typeof SidebarLayoutAutomationsAutomationIdRoute
+  SidebarLayoutAutomationRunsRunIdRoute: typeof SidebarLayoutAutomationRunsRunIdRoute
   SidebarLayoutAutomationsNewRoute: typeof SidebarLayoutAutomationsNewRoute
   SidebarLayoutSharedChatShareIdRoute: typeof SidebarLayoutSharedChatShareIdRoute
   SidebarLayoutStoriesStoryIdRoute: typeof SidebarLayoutStoriesStoryIdRoute
@@ -1818,6 +1839,7 @@ const SidebarLayoutRouteChildren: SidebarLayoutRouteChildren = {
   SidebarLayoutSettingsRoute: SidebarLayoutSettingsRouteWithChildren,
   SidebarLayoutAutomationsAutomationIdRoute:
     SidebarLayoutAutomationsAutomationIdRoute,
+  SidebarLayoutAutomationRunsRunIdRoute: SidebarLayoutAutomationRunsRunIdRoute,
   SidebarLayoutAutomationsNewRoute: SidebarLayoutAutomationsNewRoute,
   SidebarLayoutSharedChatShareIdRoute: SidebarLayoutSharedChatShareIdRoute,
   SidebarLayoutStoriesStoryIdRoute: SidebarLayoutStoriesStoryIdRoute,

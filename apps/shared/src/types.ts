@@ -45,6 +45,7 @@ export const NOTIFICATION_CATEGORIES = [
 	'subscription',
 	'test_run',
 	'story_health',
+	'automation_run',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -57,6 +58,7 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> 
 	subscription: 'Subscriptions',
 	test_run: 'Scheduled tests',
 	story_health: 'Story monitoring',
+	automation_run: 'Automation runs',
 };
 
 export const NOTIFICATION_CATEGORY_DESCRIPTIONS: Record<NotificationCategory, string> = {
@@ -68,6 +70,7 @@ export const NOTIFICATION_CATEGORY_DESCRIPTIONS: Record<NotificationCategory, st
 	subscription: "When you're added to a story's scheduled delivery.",
 	test_run: 'When a scheduled run of the tests you scheduled fails.',
 	story_health: 'When a story you edit goes over its daily cost limit or fails to deliver.',
+	automation_run: 'Step results and outbound deliveries from an automation run.',
 };
 
 export const FEEDBACK_VOTES = ['up', 'down'] as const;
@@ -161,6 +164,19 @@ export type StoryTransferNotificationPayload = {
 	storyId: string | null;
 	storyTitle: string | null;
 	previousOwnerName: string | null;
+};
+
+export type AutomationRunNotificationPayload = {
+	kind: 'automation_run';
+	automationId: string;
+	automationTitle: string;
+	runId: string;
+	stepId?: string;
+	stepKey?: string;
+	channel?: 'email' | 'slack' | 'github' | 'story' | 'in_app';
+	destination?: string | null;
+	status: 'succeeded' | 'failed' | 'cancelled' | 'revoked';
+	externalId?: string | null;
 };
 
 export const MAX_PRELOADED_SKILLS = 50;

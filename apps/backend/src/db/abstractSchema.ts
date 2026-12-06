@@ -84,6 +84,8 @@ export type DBAutomation = typeof sqliteSchema.automation.$inferSelect;
 export type NewAutomation = typeof sqliteSchema.automation.$inferInsert;
 export type DBAutomationRun = typeof sqliteSchema.automationRun.$inferSelect;
 export type NewAutomationRun = typeof sqliteSchema.automationRun.$inferInsert;
+export type DBAutomationRunStep = typeof sqliteSchema.automationRunStep.$inferSelect;
+export type NewAutomationRunStep = typeof sqliteSchema.automationRunStep.$inferInsert;
 
 export type DBMemory = typeof sqliteSchema.memories.$inferSelect;
 export type DBNewMemory = typeof sqliteSchema.memories.$inferInsert;

@@ -832,6 +832,16 @@ function RunMeta({
 			</Link>,
 		);
 	}
+	parts.push(
+		<Link
+			to='/automation-runs/$runId'
+			params={{ runId: run.id }}
+			className='inline-flex items-center gap-1 hover:text-foreground'
+		>
+			<ArrowUpRight className='size-3' />
+			Run details
+		</Link>,
+	);
 	if (run.status === 'running' && onCancel) {
 		parts.push(
 			<button
@@ -932,6 +942,7 @@ const NOTIFICATION_CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ 
 	subscription: BellPlus,
 	test_run: FlaskConical,
 	story_health: CircleDollarSign,
+	automation_run: BotIcon,
 };
 
 function getNotificationPresentation(

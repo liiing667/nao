@@ -277,6 +277,10 @@ export class ProjectSlackBot {
 		await thread.subscribe();
 	}
 
+	public async deleteMessage(channelId: string, ts: string): Promise<void> {
+		await this._slackClient.chat.delete({ channel: channelId, ts });
+	}
+
 	private async _ensureChannelMembership(channelId: string, options: { force?: boolean } = {}): Promise<void> {
 		if (
 			channelId.startsWith('D') ||
@@ -1794,6 +1798,15 @@ class SlackService {
 			}
 		}
 		return result;
+	}
+
+	public async deleteMessage(projectId: string, channelId: string, ts: string): Promise<void> {
+		const config = await getProjectSlackConfig(projectId);
+		if (!config) {
+			throw new Error('Slack is not configured for this project.');
+		}
+		const bot = await this._getOrCreateBot(config);
+		await bot.deleteMessage(channelId, ts);
 	}
 
 	public async uploadFiles(projectId: string, threadId: string, files: SlackFileUpload[]): Promise<void> {

@@ -73,6 +73,8 @@ import {
 import { AgentSettings } from '../types/agent-settings';
 import {
 	AUTOMATION_RUN_STATUSES,
+	AUTOMATION_RUN_STEP_KINDS,
+	AUTOMATION_RUN_STEP_STATUSES,
 	AUTOMATION_RUN_TRIGGERS,
 	AutomationIntegrationConfig,
 	AutomationIntegrationResult,
@@ -1269,11 +1271,61 @@ export const automationRun = pgTable(
 		llmConfigId: text('llm_config_id'),
 		readAt: timestamp('read_at'),
 		integrationResults: jsonb('integration_results').$type<AutomationIntegrationResult[]>().notNull().default([]),
+		retryCount: integer('retry_count').notNull().default(0),
+		resumedAt: timestamp('resumed_at'),
 	},
 	(t) => [
 		index('automation_run_automationId_idx').on(t.automationId),
 		index('automation_run_chatId_idx').on(t.chatId),
 		index('automation_run_status_idx').on(t.status),
+	],
+);
+
+export const automationRunStep = pgTable(
+	'automation_run_step',
+	{
+		id: text('id')
+			.$defaultFn(() => crypto.randomUUID())
+			.primaryKey(),
+		runId: text('run_id')
+			.notNull()
+			.references(() => automationRun.id, { onDelete: 'cascade' }),
+		automationId: text('automation_id')
+			.notNull()
+			.references(() => automation.id, { onDelete: 'cascade' }),
+		parentStepId: text('parent_step_id').references((): AnyPgColumn => automationRunStep.id, {
+			onDelete: 'set null',
+		}),
+		stepKey: text('step_key').notNull(),
+		sequence: integer('sequence').notNull().default(0),
+		kind: text('kind', { enum: AUTOMATION_RUN_STEP_KINDS }).notNull().default('tool'),
+		toolName: text('tool_name'),
+		status: text('status', { enum: AUTOMATION_RUN_STEP_STATUSES }).notNull().default('pending'),
+		inputJson: jsonb('input_json').$type<unknown>(),
+		outputJson: jsonb('output_json').$type<unknown>(),
+		externalType: text('external_type'),
+		externalId: text('external_id'),
+		destination: text('destination'),
+		notificationId: text('notification_id'),
+		revocable: boolean('revocable').default(false).notNull(),
+		revokedAt: timestamp('revoked_at'),
+		revokeError: text('revoke_error'),
+		attempt: integer('attempt').notNull().default(1),
+		errorMessage: text('error_message'),
+		startedAt: timestamp('started_at').defaultNow().notNull(),
+		completedAt: timestamp('completed_at'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at')
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull(),
+	},
+	(t) => [
+		uniqueIndex('automation_run_step_run_key_unique').on(t.runId, t.stepKey),
+		index('automation_run_step_run_sequence_idx').on(t.runId, t.sequence, t.createdAt),
+		index('automation_run_step_automation_status_idx').on(t.automationId, t.status),
+		index('automation_run_step_notificationId_idx').on(t.notificationId),
+		index('automation_run_step_external_idx').on(t.externalType, t.externalId),
 	],
 );
 

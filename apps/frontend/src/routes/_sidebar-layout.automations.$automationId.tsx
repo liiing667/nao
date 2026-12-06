@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Loader2, Mail, MoreHorizontal, Play, Share2, Trash, X } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Mail, MoreHorizontal, Play, RotateCw, Share2, Trash, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import type { AutomationFormHandle, AutomationFormValue } from '@/components/automations-form';
@@ -61,6 +61,7 @@ function AutomationDetailPage() {
 	const deleteAutomation = useMutation(trpc.automation.delete.mutationOptions());
 	const runNow = useMutation(trpc.automation.runNow.mutationOptions());
 	const cancelRun = useMutation(trpc.automation.cancelRun.mutationOptions());
+	const retryRun = useMutation(trpc.automation.retryRun.mutationOptions());
 
 	async function handleUpdate(value: AutomationFormValue) {
 		await updateAutomation.mutateAsync({
@@ -101,12 +102,22 @@ function AutomationDetailPage() {
 		await queryClient.invalidateQueries({ queryKey: trpc.automation.get.queryKey({ id: automationId }) });
 	}
 
+	async function handleRetryRun(runId: string) {
+		await retryRun.mutateAsync({ runId });
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: trpc.automation.get.queryKey({ id: automationId }) }),
+			queryClient.invalidateQueries({ queryKey: trpc.automation.list.queryKey() }),
+			queryClient.invalidateQueries({ queryKey: trpc.automation.feed.queryKey() }),
+		]);
+	}
+
 	const automation = detail.data?.automation;
 	const runs = detail.data?.runs ?? [];
 	const isOwner = automation?.accessRole === 'owner';
 	const canEdit = isOwner || automation?.accessRole === 'editor';
 	const canShare = canEdit || isAdmin;
 	const cancellingRunId = cancelRun.isPending ? (cancelRun.variables?.runId ?? null) : null;
+	const retryingRunId = retryRun.isPending ? (retryRun.variables?.runId ?? null) : null;
 	const automationFormId = `automation-form-${automationId}`;
 	const saveShortcutLabel = getSaveShortcutLabel();
 
@@ -260,7 +271,9 @@ function AutomationDetailPage() {
 						<PreviousRuns
 							runs={runs}
 							onCancelRun={canEdit ? handleCancelRun : undefined}
+							onRetryRun={canEdit ? handleRetryRun : undefined}
 							cancellingRunId={cancellingRunId}
+							retryingRunId={retryingRunId}
 							canOpenChats={isOwner}
 						/>
 					}
@@ -340,12 +353,16 @@ type IntegrationResultGroup = {
 function PreviousRuns({
 	runs,
 	onCancelRun,
+	onRetryRun,
 	cancellingRunId,
+	retryingRunId,
 	canOpenChats,
 }: {
 	runs: AutomationRun[];
 	onCancelRun?: (runId: string) => void;
+	onRetryRun?: (runId: string) => void;
 	cancellingRunId: string | null;
+	retryingRunId: string | null;
 	canOpenChats: boolean;
 }) {
 	return (
@@ -361,7 +378,9 @@ function PreviousRuns({
 						key={run.id}
 						run={run}
 						onCancelRun={onCancelRun}
+						onRetryRun={onRetryRun}
 						isCancelling={cancellingRunId === run.id}
+						isRetrying={retryingRunId === run.id}
 						canOpenChat={canOpenChats && Boolean(run.chatId)}
 					/>
 				))}
@@ -374,15 +393,20 @@ function PreviousRunRow({
 	run,
 	onCancelRun,
 	isCancelling,
+	onRetryRun,
+	isRetrying,
 	canOpenChat,
 }: {
 	run: AutomationRun;
 	onCancelRun?: (runId: string) => void;
 	isCancelling: boolean;
+	onRetryRun?: (runId: string) => void;
+	isRetrying: boolean;
 	canOpenChat: boolean;
 }) {
 	const navigate = useNavigate();
 	const isRunning = run.status === 'running';
+	const canRetry = run.status === 'failed' || run.status === 'cancelled';
 
 	function openChat() {
 		if (run.chatId) {
@@ -395,6 +419,34 @@ function PreviousRunRow({
 			<div className='flex items-center justify-between gap-2 text-xs'>
 				<div className='min-w-0 truncate text-muted-foreground'>{new Date(run.startedAt).toLocaleString()}</div>
 				<div className='flex items-center gap-1.5'>
+					<Link
+						to='/automation-runs/$runId'
+						params={{ runId: run.id }}
+						onClick={(event) => event.stopPropagation()}
+						onKeyDown={(event) => event.stopPropagation()}
+						className='rounded px-1.5 py-1 text-[10px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+					>
+						Details
+					</Link>
+					{canRetry && onRetryRun && (
+						<Button
+							type='button'
+							variant='ghost'
+							size='sm'
+							className='h-6 gap-1 px-1.5 text-[10px] text-muted-foreground hover:text-primary'
+							disabled={isRetrying}
+							onClick={(event) => {
+								event.stopPropagation();
+								onRetryRun(run.id);
+							}}
+							onKeyDown={(event) => {
+								event.stopPropagation();
+							}}
+						>
+							{isRetrying ? <Loader2 className='size-3 animate-spin' /> : <RotateCw className='size-3' />}
+							<span>{isRetrying ? 'Resuming…' : 'Retry'}</span>
+						</Button>
+					)}
 					{isRunning && onCancelRun && (
 						<Button
 							type='button'

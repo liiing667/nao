@@ -69,6 +69,8 @@ import {
 import { AgentSettings } from '../types/agent-settings';
 import {
 	AUTOMATION_RUN_STATUSES,
+	AUTOMATION_RUN_STEP_KINDS,
+	AUTOMATION_RUN_STEP_STATUSES,
 	AUTOMATION_RUN_TRIGGERS,
 	AutomationIntegrationConfig,
 	AutomationIntegrationResult,
@@ -1346,11 +1348,65 @@ export const automationRun = sqliteTable(
 			.$type<AutomationIntegrationResult[]>()
 			.notNull()
 			.default([]),
+		retryCount: integer('retry_count').notNull().default(0),
+		resumedAt: integer('resumed_at', { mode: 'timestamp_ms' }),
 	},
 	(t) => [
 		index('automation_run_automationId_idx').on(t.automationId),
 		index('automation_run_chatId_idx').on(t.chatId),
 		index('automation_run_status_idx').on(t.status),
+	],
+);
+
+export const automationRunStep = sqliteTable(
+	'automation_run_step',
+	{
+		id: text('id')
+			.$defaultFn(() => crypto.randomUUID())
+			.primaryKey(),
+		runId: text('run_id')
+			.notNull()
+			.references(() => automationRun.id, { onDelete: 'cascade' }),
+		automationId: text('automation_id')
+			.notNull()
+			.references(() => automation.id, { onDelete: 'cascade' }),
+		parentStepId: text('parent_step_id').references((): AnySQLiteColumn => automationRunStep.id, {
+			onDelete: 'set null',
+		}),
+		stepKey: text('step_key').notNull(),
+		sequence: integer('sequence').notNull().default(0),
+		kind: text('kind', { enum: AUTOMATION_RUN_STEP_KINDS }).notNull().default('tool'),
+		toolName: text('tool_name'),
+		status: text('status', { enum: AUTOMATION_RUN_STEP_STATUSES }).notNull().default('pending'),
+		inputJson: text('input_json', { mode: 'json' }).$type<unknown>(),
+		outputJson: text('output_json', { mode: 'json' }).$type<unknown>(),
+		externalType: text('external_type'),
+		externalId: text('external_id'),
+		destination: text('destination'),
+		notificationId: text('notification_id'),
+		revocable: integer('revocable', { mode: 'boolean' }).default(false).notNull(),
+		revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+		revokeError: text('revoke_error'),
+		attempt: integer('attempt').notNull().default(1),
+		errorMessage: text('error_message'),
+		startedAt: integer('started_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.notNull(),
+		completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.$onUpdate(() => new Date())
+			.notNull(),
+	},
+	(t) => [
+		uniqueIndex('automation_run_step_run_key_unique').on(t.runId, t.stepKey),
+		index('automation_run_step_run_sequence_idx').on(t.runId, t.sequence, t.createdAt),
+		index('automation_run_step_automation_status_idx').on(t.automationId, t.status),
+		index('automation_run_step_notificationId_idx').on(t.notificationId),
+		index('automation_run_step_external_idx').on(t.externalType, t.externalId),
 	],
 );
 
