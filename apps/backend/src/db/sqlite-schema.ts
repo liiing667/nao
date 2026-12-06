@@ -752,6 +752,45 @@ export const messagePart = sqliteTable(
 	],
 );
 
+export const TOOL_APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'executing', 'executed'] as const;
+export type ToolApprovalStatus = (typeof TOOL_APPROVAL_STATUSES)[number];
+
+/**
+ * A human confirmation for one tool call, durably bound to the chat (task), the message and the tool call.
+ * `decisionVersion` increases on every decision, so a client always submits against the version it saw and
+ * two windows submitting the same approval cannot both win: the loser's conditional update matches no row.
+ * A rejection keeps `proposedInput` so the user can edit the parameters and submit a new decision version.
+ */
+export const toolApproval = sqliteTable(
+	'tool_approval',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		chatId: text('chat_id')
+			.notNull()
+			.references(() => chat.id, { onDelete: 'cascade' }),
+		messageId: text('message_id').references(() => chatMessage.id, { onDelete: 'cascade' }),
+		toolCallId: text('tool_call_id').notNull().unique(),
+		toolName: text('tool_name').notNull(),
+		proposedInput: text('proposed_input', { mode: 'json' }).$type<unknown>().notNull(),
+		status: text('status').$type<ToolApprovalStatus>().notNull().default('pending'),
+		decisionVersion: integer('decision_version').notNull().default(0),
+		reason: text('reason'),
+		decidedBy: text('decided_by').references(() => user.id, { onDelete: 'set null' }),
+		decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+		executedAt: integer('executed_at', { mode: 'timestamp_ms' }),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.$onUpdate(() => new Date())
+			.notNull(),
+	},
+	(t) => [index('tool_approval_chat_id_idx').on(t.chatId), index('tool_approval_message_id_idx').on(t.messageId)],
+);
+
 export const messageFeedback = sqliteTable('message_feedback', {
 	messageId: text('message_id')
 		.primaryKey()

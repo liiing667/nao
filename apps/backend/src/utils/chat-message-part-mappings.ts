@@ -177,6 +177,9 @@ const isToolDBPart = (part: DBMessagePart): part is DBMessagePart & { type: UITo
 const convertDBToolPartToUIPart = (part: DBMessagePart & { type: UIToolPart['type'] }): UIToolPart => {
 	const renamedTool = RENAMED_TOOLS.get(part.toolName!);
 	const toolName = renamedTool ?? part.toolName!;
+	// Only a stored decision rehydrates as an approval response. A pending confirmation
+	// (approval id set, no decision yet) must not come back as approved after a reconnect.
+	const hasDecision = part.toolApprovalId != null && part.toolApprovalApproved != null;
 	const toolPart = {
 		type: renamedTool && part.type !== 'dynamic-tool' ? `tool-${renamedTool}` : part.type,
 		toolName,
@@ -187,11 +190,11 @@ const convertDBToolPartToUIPart = (part: DBMessagePart & { type: UIToolPart['typ
 		output: part.toolOutput as any,
 		errorText: part.toolErrorText as any,
 		providerExecuted: PROVIDER_EXECUTED_TOOLS.has(toolName),
-		approval: part.toolApprovalId
+		approval: hasDecision
 			? {
 					id: part.toolApprovalId!,
 					approved: part.toolApprovalApproved!,
-					reason: part.toolApprovalReason!,
+					reason: part.toolApprovalReason ?? undefined,
 				}
 			: undefined,
 		callProviderMetadata: part.toolProviderMetadata ?? undefined,

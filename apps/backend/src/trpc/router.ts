@@ -50,6 +50,7 @@ import { storyThemeRoutes } from './story-theme.routes';
 import { supportRoutes } from './support.routes';
 import { systemRoutes } from './system.routes';
 import { testRunRoutes } from './test-run.routes';
+import { toolApprovalRoutes } from './tool-approval.routes';
 import { transcribeRoutes } from './transcribe.routes';
 import { router } from './trpc';
 import { usageRoutes } from './usage.routes';
@@ -66,6 +67,7 @@ export const trpcRouter = router({
 	chart: chartRoutes,
 	chartPlugin: chartPluginRoutes,
 	chat: chatRoutes,
+	toolApproval: toolApprovalRoutes,
 	map: mapRoutes,
 	sql: sqlRoutes,
 	sharedChat: sharedChatRoutes,
