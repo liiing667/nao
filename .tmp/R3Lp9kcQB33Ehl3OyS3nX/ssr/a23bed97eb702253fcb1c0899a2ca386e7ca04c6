@@ -1,0 +1,28 @@
+__vite_ssr_exportName__("isSelfHostedMultiProjectEnabled", () => { try { return isSelfHostedMultiProjectEnabled } catch {} });
+__vite_ssr_exportName__("getActiveProjectPaths", () => { try { return getActiveProjectPaths } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/src/env.ts", {"importedNames":["isCloud"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/utils/project-paths.ts", {"importedNames":["getConfiguredProjectPaths"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/services/license.service.ts", {"importedNames":["hasFeature","LICENSE_FEATURES"]});
+/* @license Enterprise */
+
+
+
+/** A self-hosted instance runs several projects when it declares more than one path and holds the Enterprise license. */
+async function isSelfHostedMultiProjectEnabled() {
+	if (__vite_ssr_import_0__.isCloud || (0,__vite_ssr_import_1__.getConfiguredProjectPaths)().length <= 1) {
+		return false;
+	};
+	return (0,__vite_ssr_import_2__.hasFeature)(__vite_ssr_import_2__.LICENSE_FEATURES.multiProject);
+};
+/** Paths of the projects a self-hosted instance serves: every configured one when licensed, else the default only. */
+async function getActiveProjectPaths() {
+	const paths = (0,__vite_ssr_import_1__.getConfiguredProjectPaths)();
+	if (await isSelfHostedMultiProjectEnabled()) {
+		return paths;
+	};
+	return paths.slice(0, 1);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFFQTtBQUNBO0FBQ0E7Ozs7OztBQUdPLGVBQWUsa0NBQW9EO0NBQ3pFLElBQUksaUNBQVcscURBQTJCLENBQUMsVUFBVSxHQUFHO0VBQ3ZELE9BQU87Q0FDUjtDQUNBLE9BQU8scUNBQVcsdUNBQWlCLFlBQVk7QUFDaEQ7O0FBR08sZUFBZSx3QkFBMkM7Q0FDaEUsTUFBTSxRQUFRLHFEQUEwQjtDQUN4QyxJQUFJLE1BQU0sZ0NBQWdDLEdBQUc7RUFDNUMsT0FBTztDQUNSO0NBQ0EsT0FBTyxNQUFNLE1BQU0sR0FBRyxDQUFDO0FBQ3hCIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJtdWx0aS1wcm9qZWN0LnNlcnZpY2UudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyogQGxpY2Vuc2UgRW50ZXJwcmlzZSAqL1xuXG5pbXBvcnQgeyBpc0Nsb3VkIH0gZnJvbSAnLi4vZW52JztcbmltcG9ydCB7IGdldENvbmZpZ3VyZWRQcm9qZWN0UGF0aHMgfSBmcm9tICcuLi91dGlscy9wcm9qZWN0LXBhdGhzJztcbmltcG9ydCB7IGhhc0ZlYXR1cmUsIExJQ0VOU0VfRkVBVFVSRVMgfSBmcm9tICcuL2xpY2Vuc2Uuc2VydmljZSc7XG5cbi8qKiBBIHNlbGYtaG9zdGVkIGluc3RhbmNlIHJ1bnMgc2V2ZXJhbCBwcm9qZWN0cyB3aGVuIGl0IGRlY2xhcmVzIG1vcmUgdGhhbiBvbmUgcGF0aCBhbmQgaG9sZHMgdGhlIEVudGVycHJpc2UgbGljZW5zZS4gKi9cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBpc1NlbGZIb3N0ZWRNdWx0aVByb2plY3RFbmFibGVkKCk6IFByb21pc2U8Ym9vbGVhbj4ge1xuXHRpZiAoaXNDbG91ZCB8fCBnZXRDb25maWd1cmVkUHJvamVjdFBhdGhzKCkubGVuZ3RoIDw9IDEpIHtcblx0XHRyZXR1cm4gZmFsc2U7XG5cdH1cblx0cmV0dXJuIGhhc0ZlYXR1cmUoTElDRU5TRV9GRUFUVVJFUy5tdWx0aVByb2plY3QpO1xufVxuXG4vKiogUGF0aHMgb2YgdGhlIHByb2plY3RzIGEgc2VsZi1ob3N0ZWQgaW5zdGFuY2Ugc2VydmVzOiBldmVyeSBjb25maWd1cmVkIG9uZSB3aGVuIGxpY2Vuc2VkLCBlbHNlIHRoZSBkZWZhdWx0IG9ubHkuICovXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gZ2V0QWN0aXZlUHJvamVjdFBhdGhzKCk6IFByb21pc2U8c3RyaW5nW10+IHtcblx0Y29uc3QgcGF0aHMgPSBnZXRDb25maWd1cmVkUHJvamVjdFBhdGhzKCk7XG5cdGlmIChhd2FpdCBpc1NlbGZIb3N0ZWRNdWx0aVByb2plY3RFbmFibGVkKCkpIHtcblx0XHRyZXR1cm4gcGF0aHM7XG5cdH1cblx0cmV0dXJuIHBhdGhzLnNsaWNlKDAsIDEpO1xufVxuIl0sImZpbGUiOiIvc3JjL3NlcnZpY2VzL211bHRpLXByb2plY3Quc2VydmljZS50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL211bHRpLXByb2plY3Quc2VydmljZS50cyIsIi9zcmMvc2VydmljZXMvbXVsdGktcHJvamVjdC5zZXJ2aWNlLnRzIixbXV0=

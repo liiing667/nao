@@ -1,0 +1,71 @@
+__vite_ssr_exportName__("LOCAL_DATABASE_ID", () => { try { return LOCAL_DATABASE_ID } catch {} });
+__vite_ssr_exportName__("SAVE_FORMATS", () => { try { return SAVE_FORMATS } catch {} });
+__vite_ssr_exportName__("SaveToSchema", () => { try { return SaveToSchema } catch {} });
+__vite_ssr_exportName__("InputSchema", () => { try { return InputSchema } catch {} });
+__vite_ssr_exportName__("OutputSchema", () => { try { return OutputSchema } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/zod/v3/index.js", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/tools/query-id.ts", {"importedNames":["QueryIdSchema"]});
+
+
+/**
+* Addresses nao's own DuckDB engine rather than a configured warehouse. Always available, and
+* the only way to query a file or join one against an earlier query result. The name is
+* reserved: a warehouse configured under it would be unreachable.
+*/
+const LOCAL_DATABASE_ID = "duckdb_local";
+const SAVE_FORMATS = ["csv", "parquet"];
+const SaveToSchema = __vite_ssr_import_0__.default.object({
+	path: __vite_ssr_import_0__.default.string().describe("Where to keep the file, under /home and ending in the format's extension, e.g. '/home/exports/revenue-by-region.parquet'."),
+	format: __vite_ssr_import_0__.default.enum(SAVE_FORMATS).describe("parquet keeps column types and is the better choice for a result you will query again; csv is for a file someone opens.")
+});
+const InputSchema = __vite_ssr_import_0__.default.object({
+	sql_query: __vite_ssr_import_0__.default.string().describe("The SQL query to execute"),
+	database_id: __vite_ssr_import_0__.default.string().optional().describe(`The database name/id to use. Required if multiple databases are configured. Pass "${LOCAL_DATABASE_ID}" to use nao's built-in DuckDB instead of a warehouse. It reads only files under /home (uploads land in /home/uploads) and the project folder, by their path: CSV, JSON, Parquet and Excel. Remote URLs (http, https, s3) are not readable. Every earlier query result in the chat is a table named after its query id, exactly as the "Query ID" line of that tool output spells it (e.g. query_ab12cd34), never after the query's display name. Join the two with: SELECT ... FROM query_ab12cd34 q JOIN read_xlsx('/home/uploads/<date>/<file>.xlsx') f ON q.key = f.key.`),
+	name: __vite_ssr_import_0__.default.string().optional().describe("A descriptive name for the query that will be used to show in the UI."),
+	query_id: __vite_ssr_import_1__.QueryIdSchema.optional().describe("When set, replace the SQL of this existing query in-place (same query_id) instead of creating a new one. Prefer this when adding story filter templates so chart/table tags keep working."),
+	save_to: SaveToSchema.optional().describe(`Only for "${LOCAL_DATABASE_ID}". Also writes the result to a file in permanent storage, for an intermediary result you want to query again later or an export the user can download. The rows still come back as usual.`)
+});
+const OutputSchema = __vite_ssr_import_0__.default.object({
+	_version: __vite_ssr_import_0__.default.literal("1").optional(),
+	data: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.any()),
+	row_count: __vite_ssr_import_0__.default.number(),
+	columns: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.string()),
+	/** The id of the query result. May be referenced by the `display_chart` tool call. */
+	id: __vite_ssr_import_1__.QueryIdSchema,
+	dialect: __vite_ssr_import_0__.default.string().optional(),
+	/**
+	* The row limit applied by the outermost query (LIMIT/TOP/FETCH FIRST), if any.
+	* When `row_count` equals this value the result is likely truncated and does not
+	* represent the total number of matching rows.
+	*/
+	applied_limit: __vite_ssr_import_0__.default.number().optional(),
+	/**
+	* Story-filter SQL template syntax issues. The stripped query may still execute,
+	* but filters will not apply correctly until these are fixed via execute_sql with query_id.
+	*/
+	template_warnings: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.string()).optional(),
+	/**
+	* Set in-memory (never persisted) when a later execute_sql part in the chat re-ran
+	* the same query id. The model then sees a short stub instead of repeated rows.
+	*/
+	superseded: __vite_ssr_import_0__.default.boolean().optional(),
+	/** Where `save_to` put the result, once it is in permanent storage. */
+	saved_file: __vite_ssr_import_0__.default.object({
+		path: __vite_ssr_import_0__.default.string(),
+		size: __vite_ssr_import_0__.default.number()
+	}).optional(),
+	/**
+	* Bumped in the UI each time this query id is re-run in place, so views bound to
+	* the query can tell a fresh result from an unchanged one.
+	*/
+	revision: __vite_ssr_import_0__.default.number().optional(),
+	/**
+	* Set on results sent to the web app when `data` only holds the first rows. `row_count`
+	* stays the full count; the remaining rows are loaded through `chat.getQueryRows`.
+	*/
+	is_preview: __vite_ssr_import_0__.default.boolean().optional()
+});
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7QUFBQTtBQUVBOzs7Ozs7OztBQU9PLE1BQU0sb0JBQW9CO0FBRTFCLE1BQU0sZUFBZSxDQUFDLE9BQU8sU0FBUztBQUV0QyxNQUFNLGVBQWUsOEJBQUUsT0FBTztDQUNwQyxNQUFNLDhCQUNKLE9BQU8sQ0FBQyxDQUNSLFNBQ0EsMkhBQ0Q7Q0FDRCxRQUFRLDhCQUNOLEtBQUssWUFBWSxDQUFDLENBQ2xCLFNBQ0EseUhBQ0Q7QUFDRixDQUFDO0FBRU0sTUFBTSxjQUFjLDhCQUFFLE9BQU87Q0FDbkMsV0FBVyw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTLDBCQUEwQjtDQUN6RCxhQUFhLDhCQUNYLE9BQU8sQ0FBQyxDQUNSLFNBQVMsQ0FBQyxDQUNWLFNBQ0EscUZBQXFGLGtCQUFrQiw2aUJBQ3hHO0NBQ0QsTUFBTSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTLENBQUMsQ0FBQyxTQUFTLHVFQUF1RTtDQUM1RyxVQUFVLG9DQUFjLFNBQVMsQ0FBQyxDQUFDLFNBQ2xDLDJMQUNEO0NBQ0EsU0FBUyxhQUFhLFNBQVMsQ0FBQyxDQUFDLFNBQ2hDLGFBQWEsa0JBQWtCLDBMQUNoQztBQUNELENBQUM7QUFFTSxNQUFNLGVBQWUsOEJBQUUsT0FBTztDQUNwQyxVQUFVLDhCQUFFLFFBQVEsR0FBRyxDQUFDLENBQUMsU0FBUztDQUNsQyxNQUFNLDhCQUFFLE1BQU0sOEJBQUUsSUFBSSxDQUFDO0NBQ3JCLFdBQVcsOEJBQUUsT0FBTztDQUNwQixTQUFTLDhCQUFFLE1BQU0sOEJBQUUsT0FBTyxDQUFDOztDQUUzQixJQUFJO0NBQ0osU0FBUyw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTOzs7Ozs7Q0FNN0IsZUFBZSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTOzs7OztDQUtuQyxtQkFBbUIsOEJBQUUsTUFBTSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxDQUFDLFNBQVM7Ozs7O0NBS2hELFlBQVksOEJBQUUsUUFBUSxDQUFDLENBQUMsU0FBUzs7Q0FFakMsWUFBWSw4QkFDVixPQUFPO0VBQ1AsTUFBTSw4QkFBRSxPQUFPO0VBQ2YsTUFBTSw4QkFBRSxPQUFPO0NBQ2hCLENBQUMsQ0FBQyxDQUNELFNBQVM7Ozs7O0NBS1gsVUFBVSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTOzs7OztDQUs5QixZQUFZLDhCQUFFLFFBQVEsQ0FBQyxDQUFDLFNBQVM7QUFDbEMsQ0FBQyIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiZXhlY3V0ZS1zcWwudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHogZnJvbSAnem9kL3YzJztcblxuaW1wb3J0IHsgUXVlcnlJZFNjaGVtYSB9IGZyb20gJy4vcXVlcnktaWQnO1xuXG4vKipcbiAqIEFkZHJlc3NlcyBuYW8ncyBvd24gRHVja0RCIGVuZ2luZSByYXRoZXIgdGhhbiBhIGNvbmZpZ3VyZWQgd2FyZWhvdXNlLiBBbHdheXMgYXZhaWxhYmxlLCBhbmRcbiAqIHRoZSBvbmx5IHdheSB0byBxdWVyeSBhIGZpbGUgb3Igam9pbiBvbmUgYWdhaW5zdCBhbiBlYXJsaWVyIHF1ZXJ5IHJlc3VsdC4gVGhlIG5hbWUgaXNcbiAqIHJlc2VydmVkOiBhIHdhcmVob3VzZSBjb25maWd1cmVkIHVuZGVyIGl0IHdvdWxkIGJlIHVucmVhY2hhYmxlLlxuICovXG5leHBvcnQgY29uc3QgTE9DQUxfREFUQUJBU0VfSUQgPSAnZHVja2RiX2xvY2FsJztcblxuZXhwb3J0IGNvbnN0IFNBVkVfRk9STUFUUyA9IFsnY3N2JywgJ3BhcnF1ZXQnXSBhcyBjb25zdDtcblxuZXhwb3J0IGNvbnN0IFNhdmVUb1NjaGVtYSA9IHoub2JqZWN0KHtcblx0cGF0aDogelxuXHRcdC5zdHJpbmcoKVxuXHRcdC5kZXNjcmliZShcblx0XHRcdFwiV2hlcmUgdG8ga2VlcCB0aGUgZmlsZSwgdW5kZXIgL2hvbWUgYW5kIGVuZGluZyBpbiB0aGUgZm9ybWF0J3MgZXh0ZW5zaW9uLCBlLmcuICcvaG9tZS9leHBvcnRzL3JldmVudWUtYnktcmVnaW9uLnBhcnF1ZXQnLlwiLFxuXHRcdCksXG5cdGZvcm1hdDogelxuXHRcdC5lbnVtKFNBVkVfRk9STUFUUylcblx0XHQuZGVzY3JpYmUoXG5cdFx0XHQncGFycXVldCBrZWVwcyBjb2x1bW4gdHlwZXMgYW5kIGlzIHRoZSBiZXR0ZXIgY2hvaWNlIGZvciBhIHJlc3VsdCB5b3Ugd2lsbCBxdWVyeSBhZ2FpbjsgY3N2IGlzIGZvciBhIGZpbGUgc29tZW9uZSBvcGVucy4nLFxuXHRcdCksXG59KTtcblxuZXhwb3J0IGNvbnN0IElucHV0U2NoZW1hID0gei5vYmplY3Qoe1xuXHRzcWxfcXVlcnk6IHouc3RyaW5nKCkuZGVzY3JpYmUoJ1RoZSBTUUwgcXVlcnkgdG8gZXhlY3V0ZScpLFxuXHRkYXRhYmFzZV9pZDogelxuXHRcdC5zdHJpbmcoKVxuXHRcdC5vcHRpb25hbCgpXG5cdFx0LmRlc2NyaWJlKFxuXHRcdFx0YFRoZSBkYXRhYmFzZSBuYW1lL2lkIHRvIHVzZS4gUmVxdWlyZWQgaWYgbXVsdGlwbGUgZGF0YWJhc2VzIGFyZSBjb25maWd1cmVkLiBQYXNzIFwiJHtMT0NBTF9EQVRBQkFTRV9JRH1cIiB0byB1c2UgbmFvJ3MgYnVpbHQtaW4gRHVja0RCIGluc3RlYWQgb2YgYSB3YXJlaG91c2UuIEl0IHJlYWRzIG9ubHkgZmlsZXMgdW5kZXIgL2hvbWUgKHVwbG9hZHMgbGFuZCBpbiAvaG9tZS91cGxvYWRzKSBhbmQgdGhlIHByb2plY3QgZm9sZGVyLCBieSB0aGVpciBwYXRoOiBDU1YsIEpTT04sIFBhcnF1ZXQgYW5kIEV4Y2VsLiBSZW1vdGUgVVJMcyAoaHR0cCwgaHR0cHMsIHMzKSBhcmUgbm90IHJlYWRhYmxlLiBFdmVyeSBlYXJsaWVyIHF1ZXJ5IHJlc3VsdCBpbiB0aGUgY2hhdCBpcyBhIHRhYmxlIG5hbWVkIGFmdGVyIGl0cyBxdWVyeSBpZCwgZXhhY3RseSBhcyB0aGUgXCJRdWVyeSBJRFwiIGxpbmUgb2YgdGhhdCB0b29sIG91dHB1dCBzcGVsbHMgaXQgKGUuZy4gcXVlcnlfYWIxMmNkMzQpLCBuZXZlciBhZnRlciB0aGUgcXVlcnkncyBkaXNwbGF5IG5hbWUuIEpvaW4gdGhlIHR3byB3aXRoOiBTRUxFQ1QgLi4uIEZST00gcXVlcnlfYWIxMmNkMzQgcSBKT0lOIHJlYWRfeGxzeCgnL2hvbWUvdXBsb2Fkcy88ZGF0ZT4vPGZpbGU+Lnhsc3gnKSBmIE9OIHEua2V5ID0gZi5rZXkuYCxcblx0XHQpLFxuXHRuYW1lOiB6LnN0cmluZygpLm9wdGlvbmFsKCkuZGVzY3JpYmUoJ0EgZGVzY3JpcHRpdmUgbmFtZSBmb3IgdGhlIHF1ZXJ5IHRoYXQgd2lsbCBiZSB1c2VkIHRvIHNob3cgaW4gdGhlIFVJLicpLFxuXHRxdWVyeV9pZDogUXVlcnlJZFNjaGVtYS5vcHRpb25hbCgpLmRlc2NyaWJlKFxuXHRcdCdXaGVuIHNldCwgcmVwbGFjZSB0aGUgU1FMIG9mIHRoaXMgZXhpc3RpbmcgcXVlcnkgaW4tcGxhY2UgKHNhbWUgcXVlcnlfaWQpIGluc3RlYWQgb2YgY3JlYXRpbmcgYSBuZXcgb25lLiBQcmVmZXIgdGhpcyB3aGVuIGFkZGluZyBzdG9yeSBmaWx0ZXIgdGVtcGxhdGVzIHNvIGNoYXJ0L3RhYmxlIHRhZ3Mga2VlcCB3b3JraW5nLicsXG5cdCksXG5cdHNhdmVfdG86IFNhdmVUb1NjaGVtYS5vcHRpb25hbCgpLmRlc2NyaWJlKFxuXHRcdGBPbmx5IGZvciBcIiR7TE9DQUxfREFUQUJBU0VfSUR9XCIuIEFsc28gd3JpdGVzIHRoZSByZXN1bHQgdG8gYSBmaWxlIGluIHBlcm1hbmVudCBzdG9yYWdlLCBmb3IgYW4gaW50ZXJtZWRpYXJ5IHJlc3VsdCB5b3Ugd2FudCB0byBxdWVyeSBhZ2FpbiBsYXRlciBvciBhbiBleHBvcnQgdGhlIHVzZXIgY2FuIGRvd25sb2FkLiBUaGUgcm93cyBzdGlsbCBjb21lIGJhY2sgYXMgdXN1YWwuYCxcblx0KSxcbn0pO1xuXG5leHBvcnQgY29uc3QgT3V0cHV0U2NoZW1hID0gei5vYmplY3Qoe1xuXHRfdmVyc2lvbjogei5saXRlcmFsKCcxJykub3B0aW9uYWwoKSxcblx0ZGF0YTogei5hcnJheSh6LmFueSgpKSxcblx0cm93X2NvdW50OiB6Lm51bWJlcigpLFxuXHRjb2x1bW5zOiB6LmFycmF5KHouc3RyaW5nKCkpLFxuXHQvKiogVGhlIGlkIG9mIHRoZSBxdWVyeSByZXN1bHQuIE1heSBiZSByZWZlcmVuY2VkIGJ5IHRoZSBgZGlzcGxheV9jaGFydGAgdG9vbCBjYWxsLiAqL1xuXHRpZDogUXVlcnlJZFNjaGVtYSxcblx0ZGlhbGVjdDogei5zdHJpbmcoKS5vcHRpb25hbCgpLFxuXHQvKipcblx0ICogVGhlIHJvdyBsaW1pdCBhcHBsaWVkIGJ5IHRoZSBvdXRlcm1vc3QgcXVlcnkgKExJTUlUL1RPUC9GRVRDSCBGSVJTVCksIGlmIGFueS5cblx0ICogV2hlbiBgcm93X2NvdW50YCBlcXVhbHMgdGhpcyB2YWx1ZSB0aGUgcmVzdWx0IGlzIGxpa2VseSB0cnVuY2F0ZWQgYW5kIGRvZXMgbm90XG5cdCAqIHJlcHJlc2VudCB0aGUgdG90YWwgbnVtYmVyIG9mIG1hdGNoaW5nIHJvd3MuXG5cdCAqL1xuXHRhcHBsaWVkX2xpbWl0OiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG5cdC8qKlxuXHQgKiBTdG9yeS1maWx0ZXIgU1FMIHRlbXBsYXRlIHN5bnRheCBpc3N1ZXMuIFRoZSBzdHJpcHBlZCBxdWVyeSBtYXkgc3RpbGwgZXhlY3V0ZSxcblx0ICogYnV0IGZpbHRlcnMgd2lsbCBub3QgYXBwbHkgY29ycmVjdGx5IHVudGlsIHRoZXNlIGFyZSBmaXhlZCB2aWEgZXhlY3V0ZV9zcWwgd2l0aCBxdWVyeV9pZC5cblx0ICovXG5cdHRlbXBsYXRlX3dhcm5pbmdzOiB6LmFycmF5KHouc3RyaW5nKCkpLm9wdGlvbmFsKCksXG5cdC8qKlxuXHQgKiBTZXQgaW4tbWVtb3J5IChuZXZlciBwZXJzaXN0ZWQpIHdoZW4gYSBsYXRlciBleGVjdXRlX3NxbCBwYXJ0IGluIHRoZSBjaGF0IHJlLXJhblxuXHQgKiB0aGUgc2FtZSBxdWVyeSBpZC4gVGhlIG1vZGVsIHRoZW4gc2VlcyBhIHNob3J0IHN0dWIgaW5zdGVhZCBvZiByZXBlYXRlZCByb3dzLlxuXHQgKi9cblx0c3VwZXJzZWRlZDogei5ib29sZWFuKCkub3B0aW9uYWwoKSxcblx0LyoqIFdoZXJlIGBzYXZlX3RvYCBwdXQgdGhlIHJlc3VsdCwgb25jZSBpdCBpcyBpbiBwZXJtYW5lbnQgc3RvcmFnZS4gKi9cblx0c2F2ZWRfZmlsZTogelxuXHRcdC5vYmplY3Qoe1xuXHRcdFx0cGF0aDogei5zdHJpbmcoKSxcblx0XHRcdHNpemU6IHoubnVtYmVyKCksXG5cdFx0fSlcblx0XHQub3B0aW9uYWwoKSxcblx0LyoqXG5cdCAqIEJ1bXBlZCBpbiB0aGUgVUkgZWFjaCB0aW1lIHRoaXMgcXVlcnkgaWQgaXMgcmUtcnVuIGluIHBsYWNlLCBzbyB2aWV3cyBib3VuZCB0b1xuXHQgKiB0aGUgcXVlcnkgY2FuIHRlbGwgYSBmcmVzaCByZXN1bHQgZnJvbSBhbiB1bmNoYW5nZWQgb25lLlxuXHQgKi9cblx0cmV2aXNpb246IHoubnVtYmVyKCkub3B0aW9uYWwoKSxcblx0LyoqXG5cdCAqIFNldCBvbiByZXN1bHRzIHNlbnQgdG8gdGhlIHdlYiBhcHAgd2hlbiBgZGF0YWAgb25seSBob2xkcyB0aGUgZmlyc3Qgcm93cy4gYHJvd19jb3VudGBcblx0ICogc3RheXMgdGhlIGZ1bGwgY291bnQ7IHRoZSByZW1haW5pbmcgcm93cyBhcmUgbG9hZGVkIHRocm91Z2ggYGNoYXQuZ2V0UXVlcnlSb3dzYC5cblx0ICovXG5cdGlzX3ByZXZpZXc6IHouYm9vbGVhbigpLm9wdGlvbmFsKCksXG59KTtcblxuZXhwb3J0IHR5cGUgSW5wdXQgPSB6LmluZmVyPHR5cGVvZiBJbnB1dFNjaGVtYT47XG5leHBvcnQgdHlwZSBPdXRwdXQgPSB6LmluZmVyPHR5cGVvZiBPdXRwdXRTY2hlbWE+O1xuZXhwb3J0IHR5cGUgU2F2ZVRvID0gei5pbmZlcjx0eXBlb2YgU2F2ZVRvU2NoZW1hPjtcbmV4cG9ydCB0eXBlIFNhdmVGb3JtYXQgPSAodHlwZW9mIFNBVkVfRk9STUFUUylbbnVtYmVyXTtcbiJdLCJmaWxlIjoiL0Bmcy9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvdG9vbHMvZXhlY3V0ZS1zcWwudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvdG9vbHMvZXhlY3V0ZS1zcWwudHMiLCIvQGZzL2hvbWUvbGlpaW5nL2ZlZWRiYWNrL3VpZDY5MDc5L2FwcHMvc2hhcmVkL3NyYy90b29scy9leGVjdXRlLXNxbC50cyIsW11d

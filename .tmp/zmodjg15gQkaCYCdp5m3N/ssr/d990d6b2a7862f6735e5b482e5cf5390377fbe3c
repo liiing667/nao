@@ -1,0 +1,62 @@
+__vite_ssr_exportName__("createQueryIdRemap", () => { try { return createQueryIdRemap } catch {} });
+__vite_ssr_exportName__("nextStoryQueryId", () => { try { return nextStoryQueryId } catch {} });
+__vite_ssr_exportName__("hasRemappableQueryId", () => { try { return hasRemappableQueryId } catch {} });
+__vite_ssr_exportName__("remapQueryIdsInText", () => { try { return remapQueryIdsInText } catch {} });
+__vite_ssr_exportName__("remapQueryIdsInFiles", () => { try { return remapQueryIdsInFiles } catch {} });
+__vite_ssr_exportName__("remapQueryIdKeys", () => { try { return remapQueryIdKeys } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:crypto", {"importedNames":["randomUUID"]});
+
+/**
+* Query ids are spelled `query_<suffix>` (see QueryIdSchema). A standalone copy owns its own ids, so nothing it
+* references can disappear with the source story or its chat. The suffix keeps the same 8-character shape agents
+* and editors expect.
+*/
+// A query id is `query_<suffix>`; the XML `query_id=` attribute shares the prefix and must never be rewritten.
+const QUERY_ID_PATTERN = /\bquery_(?![iI][dD]\b)[A-Za-z0-9_-]+/g;
+/** Fresh ids for every query the copied content cites, so the copy never shares an id with its source. */
+function createQueryIdRemap(queryIds) {
+	const remap = new Map();
+	for (const queryId of queryIds) {
+		if (!remap.has(queryId)) {
+			remap.set(queryId, nextStoryQueryId());
+		}
+	};
+	return remap;
+};
+function nextStoryQueryId() {
+	return `query_${(0,__vite_ssr_import_0__.randomUUID)().replaceAll("-", "").slice(0, 8)}`;
+};
+/** True when the text cites at least one of the remapped ids. */
+function hasRemappableQueryId(text, remap) {
+	for (const match of text.matchAll(QUERY_ID_PATTERN)) {
+		if (remap.has(match[0])) {
+			return true;
+		}
+	};
+	return false;
+};
+/**
+* Rewrites every cited query id to its copy id. Ids the remap does not name are left untouched: a story may quote
+* an id it does not use (documentation, comments), and normal editor copies keep their literal content.
+*/
+function remapQueryIdsInText(text, remap) {
+	if (remap.size === 0) {
+		return text;
+	};
+	return text.replace(QUERY_ID_PATTERN, (queryId) => remap.get(queryId) ?? queryId);
+};
+/** Same rewrite for every file of a custom story. */
+function remapQueryIdsInFiles(files, remap) {
+	return files.map((file) => hasRemappableQueryId(file.content, remap) ? {
+		...file,
+		content: remapQueryIdsInText(file.content, remap)
+	} : file);
+};
+/** Applies the same remap to the keys of a keyed map (saved SQL, frozen rows, frozen narratives). */
+function remapQueryIdKeys(values, remap) {
+	return Object.fromEntries(Object.entries(values).map(([key, value]) => [remap.get(key) ?? key, value]));
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7O0FBQUE7Ozs7Ozs7O0FBUUEsTUFBTSxtQkFBbUI7O0FBS2xCLFNBQVMsbUJBQW1CLFVBQTBDO0NBQzVFLE1BQU0sUUFBUSxJQUFJLElBQW9CO0NBQ3RDLEtBQUssTUFBTSxXQUFXLFVBQVU7RUFDL0IsSUFBSSxDQUFDLE1BQU0sSUFBSSxPQUFPLEdBQUc7R0FDeEIsTUFBTSxJQUFJLFNBQVMsaUJBQWlCLENBQUM7RUFDdEM7Q0FDRDtDQUNBLE9BQU87QUFDUjtBQUVPLFNBQVMsbUJBQXNDO0NBQ3JELE9BQU8sU0FBUyxzQ0FBWSxDQUFDLFdBQVcsS0FBSyxFQUFFLENBQUMsQ0FBQyxNQUFNLEdBQUcsQ0FBQztBQUM1RDs7QUFHTyxTQUFTLHFCQUFxQixNQUFjLE9BQThCO0NBQ2hGLEtBQUssTUFBTSxTQUFTLEtBQUssU0FBUyxnQkFBZ0IsR0FBRztFQUNwRCxJQUFJLE1BQU0sSUFBSSxNQUFNLEVBQUUsR0FBRztHQUN4QixPQUFPO0VBQ1I7Q0FDRDtDQUNBLE9BQU87QUFDUjs7Ozs7QUFNTyxTQUFTLG9CQUFvQixNQUFjLE9BQTZCO0NBQzlFLElBQUksTUFBTSxTQUFTLEdBQUc7RUFDckIsT0FBTztDQUNSO0NBQ0EsT0FBTyxLQUFLLFFBQVEsbUJBQW1CLFlBQVksTUFBTSxJQUFJLE9BQU8sS0FBSyxPQUFPO0FBQ2pGOztBQUdPLFNBQVMscUJBQ2YsT0FDQSxPQUNNO0NBQ04sT0FBTyxNQUFNLEtBQUssU0FDakIscUJBQXFCLEtBQUssU0FBUyxLQUFLLElBQ3JDO0VBQUUsR0FBRztFQUFNLFNBQVMsb0JBQW9CLEtBQUssU0FBUyxLQUFLO0NBQUUsSUFDN0QsSUFDSjtBQUNEOztBQUdPLFNBQVMsaUJBQW9CLFFBQTJCLE9BQXdDO0NBQ3RHLE9BQU8sT0FBTyxZQUNiLE9BQU8sUUFBUSxNQUFNLENBQUMsQ0FBQyxLQUFLLENBQUMsS0FBSyxXQUFXLENBQUMsTUFBTSxJQUFJLEdBQUcsS0FBSyxLQUFLLEtBQUssQ0FBQyxDQUM1RTtBQUNEIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJzdG9yeS1jb3B5LXJlbWFwLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHJhbmRvbVVVSUQgfSBmcm9tICdub2RlOmNyeXB0byc7XG5cbi8qKlxuICogUXVlcnkgaWRzIGFyZSBzcGVsbGVkIGBxdWVyeV88c3VmZml4PmAgKHNlZSBRdWVyeUlkU2NoZW1hKS4gQSBzdGFuZGFsb25lIGNvcHkgb3ducyBpdHMgb3duIGlkcywgc28gbm90aGluZyBpdFxuICogcmVmZXJlbmNlcyBjYW4gZGlzYXBwZWFyIHdpdGggdGhlIHNvdXJjZSBzdG9yeSBvciBpdHMgY2hhdC4gVGhlIHN1ZmZpeCBrZWVwcyB0aGUgc2FtZSA4LWNoYXJhY3RlciBzaGFwZSBhZ2VudHNcbiAqIGFuZCBlZGl0b3JzIGV4cGVjdC5cbiAqL1xuLy8gQSBxdWVyeSBpZCBpcyBgcXVlcnlfPHN1ZmZpeD5gOyB0aGUgWE1MIGBxdWVyeV9pZD1gIGF0dHJpYnV0ZSBzaGFyZXMgdGhlIHByZWZpeCBhbmQgbXVzdCBuZXZlciBiZSByZXdyaXR0ZW4uXG5jb25zdCBRVUVSWV9JRF9QQVRURVJOID0gL1xcYnF1ZXJ5Xyg/IVtpSV1bZERdXFxiKVtBLVphLXowLTlfLV0rL2c7XG5cbmV4cG9ydCB0eXBlIFF1ZXJ5SWRSZW1hcCA9IFJlYWRvbmx5TWFwPHN0cmluZywgc3RyaW5nPjtcblxuLyoqIEZyZXNoIGlkcyBmb3IgZXZlcnkgcXVlcnkgdGhlIGNvcGllZCBjb250ZW50IGNpdGVzLCBzbyB0aGUgY29weSBuZXZlciBzaGFyZXMgYW4gaWQgd2l0aCBpdHMgc291cmNlLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGNyZWF0ZVF1ZXJ5SWRSZW1hcChxdWVyeUlkczogSXRlcmFibGU8c3RyaW5nPik6IFF1ZXJ5SWRSZW1hcCB7XG5cdGNvbnN0IHJlbWFwID0gbmV3IE1hcDxzdHJpbmcsIHN0cmluZz4oKTtcblx0Zm9yIChjb25zdCBxdWVyeUlkIG9mIHF1ZXJ5SWRzKSB7XG5cdFx0aWYgKCFyZW1hcC5oYXMocXVlcnlJZCkpIHtcblx0XHRcdHJlbWFwLnNldChxdWVyeUlkLCBuZXh0U3RvcnlRdWVyeUlkKCkpO1xuXHRcdH1cblx0fVxuXHRyZXR1cm4gcmVtYXA7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiBuZXh0U3RvcnlRdWVyeUlkKCk6IGBxdWVyeV8ke3N0cmluZ31gIHtcblx0cmV0dXJuIGBxdWVyeV8ke3JhbmRvbVVVSUQoKS5yZXBsYWNlQWxsKCctJywgJycpLnNsaWNlKDAsIDgpfWA7XG59XG5cbi8qKiBUcnVlIHdoZW4gdGhlIHRleHQgY2l0ZXMgYXQgbGVhc3Qgb25lIG9mIHRoZSByZW1hcHBlZCBpZHMuICovXG5leHBvcnQgZnVuY3Rpb24gaGFzUmVtYXBwYWJsZVF1ZXJ5SWQodGV4dDogc3RyaW5nLCByZW1hcDogUXVlcnlJZFJlbWFwKTogYm9vbGVhbiB7XG5cdGZvciAoY29uc3QgbWF0Y2ggb2YgdGV4dC5tYXRjaEFsbChRVUVSWV9JRF9QQVRURVJOKSkge1xuXHRcdGlmIChyZW1hcC5oYXMobWF0Y2hbMF0pKSB7XG5cdFx0XHRyZXR1cm4gdHJ1ZTtcblx0XHR9XG5cdH1cblx0cmV0dXJuIGZhbHNlO1xufVxuXG4vKipcbiAqIFJld3JpdGVzIGV2ZXJ5IGNpdGVkIHF1ZXJ5IGlkIHRvIGl0cyBjb3B5IGlkLiBJZHMgdGhlIHJlbWFwIGRvZXMgbm90IG5hbWUgYXJlIGxlZnQgdW50b3VjaGVkOiBhIHN0b3J5IG1heSBxdW90ZVxuICogYW4gaWQgaXQgZG9lcyBub3QgdXNlIChkb2N1bWVudGF0aW9uLCBjb21tZW50cyksIGFuZCBub3JtYWwgZWRpdG9yIGNvcGllcyBrZWVwIHRoZWlyIGxpdGVyYWwgY29udGVudC5cbiAqL1xuZXhwb3J0IGZ1bmN0aW9uIHJlbWFwUXVlcnlJZHNJblRleHQodGV4dDogc3RyaW5nLCByZW1hcDogUXVlcnlJZFJlbWFwKTogc3RyaW5nIHtcblx0aWYgKHJlbWFwLnNpemUgPT09IDApIHtcblx0XHRyZXR1cm4gdGV4dDtcblx0fVxuXHRyZXR1cm4gdGV4dC5yZXBsYWNlKFFVRVJZX0lEX1BBVFRFUk4sIChxdWVyeUlkKSA9PiByZW1hcC5nZXQocXVlcnlJZCkgPz8gcXVlcnlJZCk7XG59XG5cbi8qKiBTYW1lIHJld3JpdGUgZm9yIGV2ZXJ5IGZpbGUgb2YgYSBjdXN0b20gc3RvcnkuICovXG5leHBvcnQgZnVuY3Rpb24gcmVtYXBRdWVyeUlkc0luRmlsZXM8VCBleHRlbmRzIHsgY29udGVudDogc3RyaW5nIH0+KFxuXHRmaWxlczogVFtdLFxuXHRyZW1hcDogUXVlcnlJZFJlbWFwLFxuKTogVFtdIHtcblx0cmV0dXJuIGZpbGVzLm1hcCgoZmlsZSkgPT5cblx0XHRoYXNSZW1hcHBhYmxlUXVlcnlJZChmaWxlLmNvbnRlbnQsIHJlbWFwKVxuXHRcdFx0PyB7IC4uLmZpbGUsIGNvbnRlbnQ6IHJlbWFwUXVlcnlJZHNJblRleHQoZmlsZS5jb250ZW50LCByZW1hcCkgfVxuXHRcdFx0OiBmaWxlLFxuXHQpO1xufVxuXG4vKiogQXBwbGllcyB0aGUgc2FtZSByZW1hcCB0byB0aGUga2V5cyBvZiBhIGtleWVkIG1hcCAoc2F2ZWQgU1FMLCBmcm96ZW4gcm93cywgZnJvemVuIG5hcnJhdGl2ZXMpLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIHJlbWFwUXVlcnlJZEtleXM8VD4odmFsdWVzOiBSZWNvcmQ8c3RyaW5nLCBUPiwgcmVtYXA6IFF1ZXJ5SWRSZW1hcCk6IFJlY29yZDxzdHJpbmcsIFQ+IHtcblx0cmV0dXJuIE9iamVjdC5mcm9tRW50cmllcyhcblx0XHRPYmplY3QuZW50cmllcyh2YWx1ZXMpLm1hcCgoW2tleSwgdmFsdWVdKSA9PiBbcmVtYXAuZ2V0KGtleSkgPz8ga2V5LCB2YWx1ZV0pLFxuXHQpO1xufVxuIl0sImZpbGUiOiIvc3JjL3V0aWxzL3N0b3J5LWNvcHktcmVtYXAudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL3N0b3J5LWNvcHktcmVtYXAudHMiLCIvc3JjL3V0aWxzL3N0b3J5LWNvcHktcmVtYXAudHMiLFtdXQ==

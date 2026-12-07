@@ -57,7 +57,8 @@ import { useToolCallContext } from '@/contexts/tool-call';
 import { StoryViewer } from '@/components/side-panel/story-viewer';
 import { cn } from '@/lib/utils';
 import { ExportDataMenu } from '@/components/export-data-menu';
-import { useSourceQuery } from '@/hooks/use-source-query';
+import { usePinnedToolCallId, useSourceQuery } from '@/hooks/use-source-query';
+import { EvidenceInvalidatedNotice } from './evidence-invalidated-notice';
 import { useAppendCustomStoryBlock } from '@/hooks/use-append-custom-story-block';
 import { kitBlockFromConfig } from '@/story-runtime/story-kit/block-config';
 
@@ -113,7 +114,11 @@ export const DisplayChartToolCall = ({ toolPart }: ToolCallComponentProps<'displ
 	const [isEditOpen, setIsEditOpen] = useState(false);
 	const isEditable = Boolean(agent && !agent.isReadonly && !agent.isRunning && isBuiltinChart);
 
-	const { sourceQuery, sourceData, isLoadingRows } = useSourceQuery(chartConfig?.query_id);
+	const pinnedToolCallId = usePinnedToolCallId(chartConfig?.query_id);
+	const { sourceQuery, sourceData, isLoadingRows, isInvalidated } = useSourceQuery(
+		chartConfig?.query_id,
+		pinnedToolCallId,
+	);
 	const sqlQuery = sourceQuery?.input?.sql_query;
 
 	const handleDownloadPng = async () => {
@@ -216,6 +221,9 @@ export const DisplayChartToolCall = ({ toolPart }: ToolCallComponentProps<'displ
 	}
 
 	if (!sourceData) {
+		if (isInvalidated) {
+			return <EvidenceInvalidatedNotice queryId={chartConfig?.query_id} />;
+		}
 		return (
 			<div className='my-2 text-foreground/50 text-sm'>
 				Could not display the chart because the data is missing.

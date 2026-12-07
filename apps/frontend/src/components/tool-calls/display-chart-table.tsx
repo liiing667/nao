@@ -16,7 +16,8 @@ import { useChatId } from '@/hooks/use-chat-id';
 import { useSidePanelActions } from '@/contexts/side-panel';
 import { StoryViewer } from '@/components/side-panel/story-viewer';
 import { useStoryIds } from '@/hooks/use-story-ids';
-import { useSourceQuery } from '@/hooks/use-source-query';
+import { usePinnedToolCallId, useSourceQuery } from '@/hooks/use-source-query';
+import { EvidenceInvalidatedNotice } from './evidence-invalidated-notice';
 import { useAppendCustomStoryBlock } from '@/hooks/use-append-custom-story-block';
 import { trpc } from '@/main';
 
@@ -40,7 +41,8 @@ export function DisplayChartTable({ config, outputError, toolCallId }: DisplayCh
 	const storyIds = useStoryIds();
 	const isEditable = Boolean(agent && !agent.isReadonly && !agent.isRunning);
 	const isPersistingRef = useRef(false);
-	const { sourceData, isLoadingRows } = useSourceQuery(config?.query_id);
+	const pinnedToolCallId = usePinnedToolCallId(config?.query_id);
+	const { sourceData, isLoadingRows, isInvalidated } = useSourceQuery(config?.query_id, pinnedToolCallId);
 
 	const { mutateAsync: updateChart, isPending: isUpdatingChart } = useMutation(
 		trpc.chart.updateConfig.mutationOptions({
@@ -199,6 +201,9 @@ export function DisplayChartTable({ config, outputError, toolCallId }: DisplayCh
 	}
 
 	if (!sourceData?.data || sourceData.data.length === 0) {
+		if (isInvalidated) {
+			return <EvidenceInvalidatedNotice queryId={config?.query_id} />;
+		}
 		return (
 			<div className='my-2 text-foreground/50 text-sm'>
 				Could not display the table because the data is missing.

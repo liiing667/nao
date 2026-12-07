@@ -1,0 +1,95 @@
+__vite_ssr_exportName__("SANDBOX_IMAGES", () => { try { return SANDBOX_IMAGES } catch {} });
+__vite_ssr_exportName__("VM_SIZE_SPECS", () => { try { return VM_SIZE_SPECS } catch {} });
+__vite_ssr_exportName__("dataFileSchema", () => { try { return dataFileSchema } catch {} });
+__vite_ssr_exportName__("SANDBOX_OUTPUT_DIR", () => { try { return SANDBOX_OUTPUT_DIR } catch {} });
+__vite_ssr_exportName__("saveFileSchema", () => { try { return saveFileSchema } catch {} });
+__vite_ssr_exportName__("description", () => { try { return description } catch {} });
+__vite_ssr_exportName__("inputSchema", () => { try { return inputSchema } catch {} });
+__vite_ssr_exportName__("outputSchema", () => { try { return outputSchema } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/zod/v3/index.js", {"importedNames":["default"]});
+
+const SANDBOX_IMAGES = [
+	"python:3.12-slim",
+	"python:3.12",
+	"node:22-slim",
+	"node:22",
+	"ubuntu:24.04"
+];
+const VM_SIZE_SPECS = {
+	xxs: {
+		memoryMib: 256,
+		cpus: 1,
+		diskSizeGb: 1
+	},
+	xs: {
+		memoryMib: 512,
+		cpus: 1,
+		diskSizeGb: 2
+	},
+	s: {
+		memoryMib: 1024,
+		cpus: 2,
+		diskSizeGb: 4
+	},
+	m: {
+		memoryMib: 2048,
+		cpus: 4,
+		diskSizeGb: 8
+	},
+	l: {
+		memoryMib: 4096,
+		cpus: 8,
+		diskSizeGb: 16
+	}
+};
+const dataFileSchema = __vite_ssr_import_0__.default.object({
+	query_id: __vite_ssr_import_0__.default.string().describe("The id of a previous `execute_sql` tool call output (e.g. \"query_abc123\"). The query result data will be written as a CSV file into the sandbox."),
+	filename: __vite_ssr_import_0__.default.string().describe("Filename to write inside the sandbox working directory (e.g. \"sales.csv\").")
+});
+/** Where files the sandbox produces are picked up from, relative to the working directory. */
+const SANDBOX_OUTPUT_DIR = "out";
+const saveFileSchema = __vite_ssr_import_0__.default.object({
+	filename: __vite_ssr_import_0__.default.string().min(1).refine((value) => value !== "." && value !== ".." && !/[\\/\0]/.test(value), { message: "filename must be a single file name without path segments" }).describe(`Name of a file the code wrote inside \`${SANDBOX_OUTPUT_DIR}/\` (e.g. "revenue-by-month.xlsx").`),
+	home_path: __vite_ssr_import_0__.default.string().describe("Where to keep it under /home (e.g. \"/home/exports/revenue-by-month.xlsx\"). Missing directories are created; an existing file at that path is overwritten.")
+});
+const description = [
+	"Execute code inside an isolated sandbox (micro-VM) and return stdout/stderr.",
+	"Supports any language available in the container image (Python by default).",
+	"Use this for data analysis, visualisations, or anything that needs pip packages or a full OS environment.",
+	"When using a sandbox the project context files are automatically mounted so code can read them directly (e.g. `open(\"context/RULES.md\") or list(\"context/databases\")`).",
+	"Images uploaded by the user in the chat are automatically available at `/root/images/` (e.g. `from PIL import Image; img = Image.open(\"images/<uuid>.png\")`).",
+	"You can pre-install Python packages via `packages`, mount previous SQL query results as CSV files via `data_files`, and mount saved files from /home via `storage_files`.",
+	"Data files are written to the working directory `/root/` so code can read them directly by filename (e.g. `pd.read_csv(\"sales.csv\")`).",
+	`A sandbox is thrown away, so anything worth keeping has to be written to \`${SANDBOX_OUTPUT_DIR}/\` and listed in \`save_files\`, which copies it to /home where it survives.`,
+	"The secrets listed in the system prompt under \"Sandbox Secrets\" are injected as environment variables.",
+	"Choose `image` based on the language/tools needed and `vm_size` based on workload intensity (default: \"s\").",
+	"To reuse a running sandbox (keeping installed packages, files, and state), pass the `sandbox_id` from a previous call. Sandboxes stay alive for 5 minutes after last use."
+].join(" ");
+const inputSchema = __vite_ssr_import_0__.default.object({
+	sandbox_id: __vite_ssr_import_0__.default.string().optional().describe("ID of a previously created sandbox to reuse. Omit to create a new sandbox. When reusing, `image` and `vm_size` are ignored."),
+	code: __vite_ssr_import_0__.default.string().describe("The code to execute inside the sandbox."),
+	language: __vite_ssr_import_0__.default.enum(["python", "shell"]).default("python").describe("The language/runtime to use. \"python\" runs via `python -c`, \"shell\" runs via `sh -c`."),
+	image: __vite_ssr_import_0__.default.enum(SANDBOX_IMAGES).default("python:3.12-slim").describe("Container image for the sandbox. Pick based on the language and system tools you need."),
+	vm_size: __vite_ssr_import_0__.default.enum([
+		"xxs",
+		"xs",
+		"s",
+		"m",
+		"l"
+	]).default("xxs").describe("VM resource bundle. xxs=256MB/1cpu, xs=512MB/1cpu, s=1GB/2cpu, m=2GB/4cpu, l=4GB/8cpu. Use \"xxs\" for most tasks, \"m\" or \"l\" for heavy data processing."),
+	packages: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.string()).optional().describe("Python packages to attach to the sandbox (e.g. [\"pandas\", \"matplotlib\"])."),
+	data_files: __vite_ssr_import_0__.default.array(dataFileSchema).optional().describe("SQL query results to mount as CSV files in the sandbox. Each references a previous `execute_sql` output by its id."),
+	storage_files: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.string()).optional().describe("Saved files to copy into the sandbox, as /home paths (e.g. [\"/home/uploads/2026-01-31/report.pdf\"]). Each lands under /root/files/ keeping its path below /home, so that example is readable at \"files/uploads/2026-01-31/report.pdf\". This is the only way to reach a binary file such as a PDF, spreadsheet or Parquet file."),
+	save_files: __vite_ssr_import_0__.default.array(saveFileSchema).optional().describe(`Files the code writes that should be kept, copied out of the sandbox once it finishes. Write them to \`${SANDBOX_OUTPUT_DIR}/\` in the working directory.`)
+});
+const outputSchema = __vite_ssr_import_0__.default.object({
+	sandbox_id: __vite_ssr_import_0__.default.string().describe("ID of the sandbox. Pass this to a subsequent call to reuse it."),
+	stdout: __vite_ssr_import_0__.default.string().describe("Standard output from the execution."),
+	stderr: __vite_ssr_import_0__.default.string().describe("Standard error from the execution."),
+	exitCode: __vite_ssr_import_0__.default.number().describe("Process exit code (0 = success)."),
+	saved_files: __vite_ssr_import_0__.default.array(__vite_ssr_import_0__.default.string()).optional().describe("/home paths of the files copied out of the sandbox, which the user can now download.")
+});
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7QUFBQTs7QUFFTyxNQUFNLGlCQUFpQjtDQUFDO0NBQW9CO0NBQWU7Q0FBZ0I7Q0FBVztBQUFjO0FBRXBHLE1BQU0sZ0JBQWdCO0NBQzVCLEtBQUs7RUFBRSxXQUFXO0VBQUssTUFBTTtFQUFHLFlBQVk7Q0FBRTtDQUM5QyxJQUFJO0VBQUUsV0FBVztFQUFLLE1BQU07RUFBRyxZQUFZO0NBQUU7Q0FDN0MsR0FBRztFQUFFLFdBQVc7RUFBTSxNQUFNO0VBQUcsWUFBWTtDQUFFO0NBQzdDLEdBQUc7RUFBRSxXQUFXO0VBQU0sTUFBTTtFQUFHLFlBQVk7Q0FBRTtDQUM3QyxHQUFHO0VBQUUsV0FBVztFQUFNLE1BQU07RUFBRyxZQUFZO0NBQUc7QUFDL0M7QUFJTyxNQUFNLGlCQUFpQiw4QkFBRSxPQUFPO0NBQ3RDLFVBQVUsOEJBQ1IsT0FBTyxDQUFDLENBQ1IsU0FDQSxvSkFDRDtDQUNELFVBQVUsOEJBQUUsT0FBTyxDQUFDLENBQUMsU0FBUyw4RUFBNEU7QUFDM0csQ0FBQzs7QUFHTSxNQUFNLHFCQUFxQjtBQUUzQixNQUFNLGlCQUFpQiw4QkFBRSxPQUFPO0NBQ3RDLFVBQVUsOEJBQ1IsT0FBTyxDQUFDLENBQ1IsSUFBSSxDQUFDLENBQUMsQ0FDTixRQUFRLFVBQVUsVUFBVSxPQUFPLFVBQVUsUUFBUSxDQUFDLFVBQVUsS0FBSyxLQUFLLEdBQUcsRUFDN0UsU0FBUyw0REFDVixDQUFDLENBQUMsQ0FDRCxTQUFTLDBDQUEwQyxtQkFBbUIsb0NBQW9DO0NBQzVHLFdBQVcsOEJBQ1QsT0FBTyxDQUFDLENBQ1IsU0FDQSw2SkFDRDtBQUNGLENBQUM7QUFFTSxNQUFNLGNBQWM7Q0FDMUI7Q0FDQTtDQUNBO0NBQ0E7Q0FDQTtDQUNBO0NBQ0E7Q0FDQSw4RUFBOEUsbUJBQW1CO0NBQ2pHO0NBQ0E7Q0FDQTtBQUNELENBQUMsQ0FBQyxLQUFLLEdBQUc7QUFFSCxNQUFNLGNBQWMsOEJBQUUsT0FBTztDQUNuQyxZQUFZLDhCQUNWLE9BQU8sQ0FBQyxDQUNSLFNBQVMsQ0FBQyxDQUNWLFNBQ0EsNkhBQ0Q7Q0FDRCxNQUFNLDhCQUFFLE9BQU8sQ0FBQyxDQUFDLFNBQVMseUNBQXlDO0NBQ25FLFVBQVUsOEJBQ1IsS0FBSyxDQUFDLFVBQVUsT0FBTyxDQUFDLENBQUMsQ0FDekIsUUFBUSxRQUFRLENBQUMsQ0FDakIsU0FBUywyRkFBdUY7Q0FDbEcsT0FBTyw4QkFDTCxLQUFLLGNBQWMsQ0FBQyxDQUNwQixRQUFRLGtCQUFrQixDQUFDLENBQzNCLFNBQVMsd0ZBQXdGO0NBQ25HLFNBQVMsOEJBQ1AsS0FBSztFQUFDO0VBQU87RUFBTTtFQUFLO0VBQUs7Q0FBRyxDQUFVLENBQUMsQ0FDM0MsUUFBUSxLQUFLLENBQUMsQ0FDZCxTQUNBLDhKQUNEO0NBQ0QsVUFBVSw4QkFDUixNQUFNLDhCQUFFLE9BQU8sQ0FBQyxDQUFDLENBQ2pCLFNBQVMsQ0FBQyxDQUNWLFNBQVMsK0VBQTJFO0NBQ3RGLFlBQVksOEJBQ1YsTUFBTSxjQUFjLENBQUMsQ0FDckIsU0FBUyxDQUFDLENBQ1YsU0FDQSxvSEFDRDtDQUNELGVBQWUsOEJBQ2IsTUFBTSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxDQUNqQixTQUFTLENBQUMsQ0FDVixTQUNBLG9VQUNEO0NBQ0QsWUFBWSw4QkFDVixNQUFNLGNBQWMsQ0FBQyxDQUNyQixTQUFTLENBQUMsQ0FDVixTQUNBLDBHQUEwRyxtQkFBbUIsOEJBQzlIO0FBQ0YsQ0FBQztBQUVNLE1BQU0sZUFBZSw4QkFBRSxPQUFPO0NBQ3BDLFlBQVksOEJBQUUsT0FBTyxDQUFDLENBQUMsU0FBUyxnRUFBZ0U7Q0FDaEcsUUFBUSw4QkFBRSxPQUFPLENBQUMsQ0FBQyxTQUFTLHFDQUFxQztDQUNqRSxRQUFRLDhCQUFFLE9BQU8sQ0FBQyxDQUFDLFNBQVMsb0NBQW9DO0NBQ2hFLFVBQVUsOEJBQUUsT0FBTyxDQUFDLENBQUMsU0FBUyxrQ0FBa0M7Q0FDaEUsYUFBYSw4QkFDWCxNQUFNLDhCQUFFLE9BQU8sQ0FBQyxDQUFDLENBQ2pCLFNBQVMsQ0FBQyxDQUNWLFNBQVMsc0ZBQXNGO0FBQ2xHLENBQUMiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImV4ZWN1dGUtc2FuZGJveGVkLWNvZGUudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHogZnJvbSAnem9kL3YzJztcblxuZXhwb3J0IGNvbnN0IFNBTkRCT1hfSU1BR0VTID0gWydweXRob246My4xMi1zbGltJywgJ3B5dGhvbjozLjEyJywgJ25vZGU6MjItc2xpbScsICdub2RlOjIyJywgJ3VidW50dToyNC4wNCddIGFzIGNvbnN0O1xuXG5leHBvcnQgY29uc3QgVk1fU0laRV9TUEVDUyA9IHtcblx0eHhzOiB7IG1lbW9yeU1pYjogMjU2LCBjcHVzOiAxLCBkaXNrU2l6ZUdiOiAxIH0sXG5cdHhzOiB7IG1lbW9yeU1pYjogNTEyLCBjcHVzOiAxLCBkaXNrU2l6ZUdiOiAyIH0sXG5cdHM6IHsgbWVtb3J5TWliOiAxMDI0LCBjcHVzOiAyLCBkaXNrU2l6ZUdiOiA0IH0sXG5cdG06IHsgbWVtb3J5TWliOiAyMDQ4LCBjcHVzOiA0LCBkaXNrU2l6ZUdiOiA4IH0sXG5cdGw6IHsgbWVtb3J5TWliOiA0MDk2LCBjcHVzOiA4LCBkaXNrU2l6ZUdiOiAxNiB9LFxufSBhcyBjb25zdDtcblxuZXhwb3J0IHR5cGUgVm1TaXplID0ga2V5b2YgdHlwZW9mIFZNX1NJWkVfU1BFQ1M7XG5cbmV4cG9ydCBjb25zdCBkYXRhRmlsZVNjaGVtYSA9IHoub2JqZWN0KHtcblx0cXVlcnlfaWQ6IHpcblx0XHQuc3RyaW5nKClcblx0XHQuZGVzY3JpYmUoXG5cdFx0XHQnVGhlIGlkIG9mIGEgcHJldmlvdXMgYGV4ZWN1dGVfc3FsYCB0b29sIGNhbGwgb3V0cHV0IChlLmcuIFwicXVlcnlfYWJjMTIzXCIpLiBUaGUgcXVlcnkgcmVzdWx0IGRhdGEgd2lsbCBiZSB3cml0dGVuIGFzIGEgQ1NWIGZpbGUgaW50byB0aGUgc2FuZGJveC4nLFxuXHRcdCksXG5cdGZpbGVuYW1lOiB6LnN0cmluZygpLmRlc2NyaWJlKCdGaWxlbmFtZSB0byB3cml0ZSBpbnNpZGUgdGhlIHNhbmRib3ggd29ya2luZyBkaXJlY3RvcnkgKGUuZy4gXCJzYWxlcy5jc3ZcIikuJyksXG59KTtcblxuLyoqIFdoZXJlIGZpbGVzIHRoZSBzYW5kYm94IHByb2R1Y2VzIGFyZSBwaWNrZWQgdXAgZnJvbSwgcmVsYXRpdmUgdG8gdGhlIHdvcmtpbmcgZGlyZWN0b3J5LiAqL1xuZXhwb3J0IGNvbnN0IFNBTkRCT1hfT1VUUFVUX0RJUiA9ICdvdXQnO1xuXG5leHBvcnQgY29uc3Qgc2F2ZUZpbGVTY2hlbWEgPSB6Lm9iamVjdCh7XG5cdGZpbGVuYW1lOiB6XG5cdFx0LnN0cmluZygpXG5cdFx0Lm1pbigxKVxuXHRcdC5yZWZpbmUoKHZhbHVlKSA9PiB2YWx1ZSAhPT0gJy4nICYmIHZhbHVlICE9PSAnLi4nICYmICEvW1xcXFwvXFwwXS8udGVzdCh2YWx1ZSksIHtcblx0XHRcdG1lc3NhZ2U6ICdmaWxlbmFtZSBtdXN0IGJlIGEgc2luZ2xlIGZpbGUgbmFtZSB3aXRob3V0IHBhdGggc2VnbWVudHMnLFxuXHRcdH0pXG5cdFx0LmRlc2NyaWJlKGBOYW1lIG9mIGEgZmlsZSB0aGUgY29kZSB3cm90ZSBpbnNpZGUgXFxgJHtTQU5EQk9YX09VVFBVVF9ESVJ9L1xcYCAoZS5nLiBcInJldmVudWUtYnktbW9udGgueGxzeFwiKS5gKSxcblx0aG9tZV9wYXRoOiB6XG5cdFx0LnN0cmluZygpXG5cdFx0LmRlc2NyaWJlKFxuXHRcdFx0J1doZXJlIHRvIGtlZXAgaXQgdW5kZXIgL2hvbWUgKGUuZy4gXCIvaG9tZS9leHBvcnRzL3JldmVudWUtYnktbW9udGgueGxzeFwiKS4gTWlzc2luZyBkaXJlY3RvcmllcyBhcmUgY3JlYXRlZDsgYW4gZXhpc3RpbmcgZmlsZSBhdCB0aGF0IHBhdGggaXMgb3ZlcndyaXR0ZW4uJyxcblx0XHQpLFxufSk7XG5cbmV4cG9ydCBjb25zdCBkZXNjcmlwdGlvbiA9IFtcblx0J0V4ZWN1dGUgY29kZSBpbnNpZGUgYW4gaXNvbGF0ZWQgc2FuZGJveCAobWljcm8tVk0pIGFuZCByZXR1cm4gc3Rkb3V0L3N0ZGVyci4nLFxuXHQnU3VwcG9ydHMgYW55IGxhbmd1YWdlIGF2YWlsYWJsZSBpbiB0aGUgY29udGFpbmVyIGltYWdlIChQeXRob24gYnkgZGVmYXVsdCkuJyxcblx0J1VzZSB0aGlzIGZvciBkYXRhIGFuYWx5c2lzLCB2aXN1YWxpc2F0aW9ucywgb3IgYW55dGhpbmcgdGhhdCBuZWVkcyBwaXAgcGFja2FnZXMgb3IgYSBmdWxsIE9TIGVudmlyb25tZW50LicsXG5cdCdXaGVuIHVzaW5nIGEgc2FuZGJveCB0aGUgcHJvamVjdCBjb250ZXh0IGZpbGVzIGFyZSBhdXRvbWF0aWNhbGx5IG1vdW50ZWQgc28gY29kZSBjYW4gcmVhZCB0aGVtIGRpcmVjdGx5IChlLmcuIGBvcGVuKFwiY29udGV4dC9SVUxFUy5tZFwiKSBvciBsaXN0KFwiY29udGV4dC9kYXRhYmFzZXNcIilgKS4nLFxuXHQnSW1hZ2VzIHVwbG9hZGVkIGJ5IHRoZSB1c2VyIGluIHRoZSBjaGF0IGFyZSBhdXRvbWF0aWNhbGx5IGF2YWlsYWJsZSBhdCBgL3Jvb3QvaW1hZ2VzL2AgKGUuZy4gYGZyb20gUElMIGltcG9ydCBJbWFnZTsgaW1nID0gSW1hZ2Uub3BlbihcImltYWdlcy88dXVpZD4ucG5nXCIpYCkuJyxcblx0J1lvdSBjYW4gcHJlLWluc3RhbGwgUHl0aG9uIHBhY2thZ2VzIHZpYSBgcGFja2FnZXNgLCBtb3VudCBwcmV2aW91cyBTUUwgcXVlcnkgcmVzdWx0cyBhcyBDU1YgZmlsZXMgdmlhIGBkYXRhX2ZpbGVzYCwgYW5kIG1vdW50IHNhdmVkIGZpbGVzIGZyb20gL2hvbWUgdmlhIGBzdG9yYWdlX2ZpbGVzYC4nLFxuXHQnRGF0YSBmaWxlcyBhcmUgd3JpdHRlbiB0byB0aGUgd29ya2luZyBkaXJlY3RvcnkgYC9yb290L2Agc28gY29kZSBjYW4gcmVhZCB0aGVtIGRpcmVjdGx5IGJ5IGZpbGVuYW1lIChlLmcuIGBwZC5yZWFkX2NzdihcInNhbGVzLmNzdlwiKWApLicsXG5cdGBBIHNhbmRib3ggaXMgdGhyb3duIGF3YXksIHNvIGFueXRoaW5nIHdvcnRoIGtlZXBpbmcgaGFzIHRvIGJlIHdyaXR0ZW4gdG8gXFxgJHtTQU5EQk9YX09VVFBVVF9ESVJ9L1xcYCBhbmQgbGlzdGVkIGluIFxcYHNhdmVfZmlsZXNcXGAsIHdoaWNoIGNvcGllcyBpdCB0byAvaG9tZSB3aGVyZSBpdCBzdXJ2aXZlcy5gLFxuXHQnVGhlIHNlY3JldHMgbGlzdGVkIGluIHRoZSBzeXN0ZW0gcHJvbXB0IHVuZGVyIFwiU2FuZGJveCBTZWNyZXRzXCIgYXJlIGluamVjdGVkIGFzIGVudmlyb25tZW50IHZhcmlhYmxlcy4nLFxuXHQnQ2hvb3NlIGBpbWFnZWAgYmFzZWQgb24gdGhlIGxhbmd1YWdlL3Rvb2xzIG5lZWRlZCBhbmQgYHZtX3NpemVgIGJhc2VkIG9uIHdvcmtsb2FkIGludGVuc2l0eSAoZGVmYXVsdDogXCJzXCIpLicsXG5cdCdUbyByZXVzZSBhIHJ1bm5pbmcgc2FuZGJveCAoa2VlcGluZyBpbnN0YWxsZWQgcGFja2FnZXMsIGZpbGVzLCBhbmQgc3RhdGUpLCBwYXNzIHRoZSBgc2FuZGJveF9pZGAgZnJvbSBhIHByZXZpb3VzIGNhbGwuIFNhbmRib3hlcyBzdGF5IGFsaXZlIGZvciA1IG1pbnV0ZXMgYWZ0ZXIgbGFzdCB1c2UuJyxcbl0uam9pbignICcpO1xuXG5leHBvcnQgY29uc3QgaW5wdXRTY2hlbWEgPSB6Lm9iamVjdCh7XG5cdHNhbmRib3hfaWQ6IHpcblx0XHQuc3RyaW5nKClcblx0XHQub3B0aW9uYWwoKVxuXHRcdC5kZXNjcmliZShcblx0XHRcdCdJRCBvZiBhIHByZXZpb3VzbHkgY3JlYXRlZCBzYW5kYm94IHRvIHJldXNlLiBPbWl0IHRvIGNyZWF0ZSBhIG5ldyBzYW5kYm94LiBXaGVuIHJldXNpbmcsIGBpbWFnZWAgYW5kIGB2bV9zaXplYCBhcmUgaWdub3JlZC4nLFxuXHRcdCksXG5cdGNvZGU6IHouc3RyaW5nKCkuZGVzY3JpYmUoJ1RoZSBjb2RlIHRvIGV4ZWN1dGUgaW5zaWRlIHRoZSBzYW5kYm94LicpLFxuXHRsYW5ndWFnZTogelxuXHRcdC5lbnVtKFsncHl0aG9uJywgJ3NoZWxsJ10pXG5cdFx0LmRlZmF1bHQoJ3B5dGhvbicpXG5cdFx0LmRlc2NyaWJlKCdUaGUgbGFuZ3VhZ2UvcnVudGltZSB0byB1c2UuIFwicHl0aG9uXCIgcnVucyB2aWEgYHB5dGhvbiAtY2AsIFwic2hlbGxcIiBydW5zIHZpYSBgc2ggLWNgLicpLFxuXHRpbWFnZTogelxuXHRcdC5lbnVtKFNBTkRCT1hfSU1BR0VTKVxuXHRcdC5kZWZhdWx0KCdweXRob246My4xMi1zbGltJylcblx0XHQuZGVzY3JpYmUoJ0NvbnRhaW5lciBpbWFnZSBmb3IgdGhlIHNhbmRib3guIFBpY2sgYmFzZWQgb24gdGhlIGxhbmd1YWdlIGFuZCBzeXN0ZW0gdG9vbHMgeW91IG5lZWQuJyksXG5cdHZtX3NpemU6IHpcblx0XHQuZW51bShbJ3h4cycsICd4cycsICdzJywgJ20nLCAnbCddIGFzIGNvbnN0KVxuXHRcdC5kZWZhdWx0KCd4eHMnKVxuXHRcdC5kZXNjcmliZShcblx0XHRcdCdWTSByZXNvdXJjZSBidW5kbGUuIHh4cz0yNTZNQi8xY3B1LCB4cz01MTJNQi8xY3B1LCBzPTFHQi8yY3B1LCBtPTJHQi80Y3B1LCBsPTRHQi84Y3B1LiBVc2UgXCJ4eHNcIiBmb3IgbW9zdCB0YXNrcywgXCJtXCIgb3IgXCJsXCIgZm9yIGhlYXZ5IGRhdGEgcHJvY2Vzc2luZy4nLFxuXHRcdCksXG5cdHBhY2thZ2VzOiB6XG5cdFx0LmFycmF5KHouc3RyaW5nKCkpXG5cdFx0Lm9wdGlvbmFsKClcblx0XHQuZGVzY3JpYmUoJ1B5dGhvbiBwYWNrYWdlcyB0byBhdHRhY2ggdG8gdGhlIHNhbmRib3ggKGUuZy4gW1wicGFuZGFzXCIsIFwibWF0cGxvdGxpYlwiXSkuJyksXG5cdGRhdGFfZmlsZXM6IHpcblx0XHQuYXJyYXkoZGF0YUZpbGVTY2hlbWEpXG5cdFx0Lm9wdGlvbmFsKClcblx0XHQuZGVzY3JpYmUoXG5cdFx0XHQnU1FMIHF1ZXJ5IHJlc3VsdHMgdG8gbW91bnQgYXMgQ1NWIGZpbGVzIGluIHRoZSBzYW5kYm94LiBFYWNoIHJlZmVyZW5jZXMgYSBwcmV2aW91cyBgZXhlY3V0ZV9zcWxgIG91dHB1dCBieSBpdHMgaWQuJyxcblx0XHQpLFxuXHRzdG9yYWdlX2ZpbGVzOiB6XG5cdFx0LmFycmF5KHouc3RyaW5nKCkpXG5cdFx0Lm9wdGlvbmFsKClcblx0XHQuZGVzY3JpYmUoXG5cdFx0XHQnU2F2ZWQgZmlsZXMgdG8gY29weSBpbnRvIHRoZSBzYW5kYm94LCBhcyAvaG9tZSBwYXRocyAoZS5nLiBbXCIvaG9tZS91cGxvYWRzLzIwMjYtMDEtMzEvcmVwb3J0LnBkZlwiXSkuIEVhY2ggbGFuZHMgdW5kZXIgL3Jvb3QvZmlsZXMvIGtlZXBpbmcgaXRzIHBhdGggYmVsb3cgL2hvbWUsIHNvIHRoYXQgZXhhbXBsZSBpcyByZWFkYWJsZSBhdCBcImZpbGVzL3VwbG9hZHMvMjAyNi0wMS0zMS9yZXBvcnQucGRmXCIuIFRoaXMgaXMgdGhlIG9ubHkgd2F5IHRvIHJlYWNoIGEgYmluYXJ5IGZpbGUgc3VjaCBhcyBhIFBERiwgc3ByZWFkc2hlZXQgb3IgUGFycXVldCBmaWxlLicsXG5cdFx0KSxcblx0c2F2ZV9maWxlczogelxuXHRcdC5hcnJheShzYXZlRmlsZVNjaGVtYSlcblx0XHQub3B0aW9uYWwoKVxuXHRcdC5kZXNjcmliZShcblx0XHRcdGBGaWxlcyB0aGUgY29kZSB3cml0ZXMgdGhhdCBzaG91bGQgYmUga2VwdCwgY29waWVkIG91dCBvZiB0aGUgc2FuZGJveCBvbmNlIGl0IGZpbmlzaGVzLiBXcml0ZSB0aGVtIHRvIFxcYCR7U0FOREJPWF9PVVRQVVRfRElSfS9cXGAgaW4gdGhlIHdvcmtpbmcgZGlyZWN0b3J5LmAsXG5cdFx0KSxcbn0pO1xuXG5leHBvcnQgY29uc3Qgb3V0cHV0U2NoZW1hID0gei5vYmplY3Qoe1xuXHRzYW5kYm94X2lkOiB6LnN0cmluZygpLmRlc2NyaWJlKCdJRCBvZiB0aGUgc2FuZGJveC4gUGFzcyB0aGlzIHRvIGEgc3Vic2VxdWVudCBjYWxsIHRvIHJldXNlIGl0LicpLFxuXHRzdGRvdXQ6IHouc3RyaW5nKCkuZGVzY3JpYmUoJ1N0YW5kYXJkIG91dHB1dCBmcm9tIHRoZSBleGVjdXRpb24uJyksXG5cdHN0ZGVycjogei5zdHJpbmcoKS5kZXNjcmliZSgnU3RhbmRhcmQgZXJyb3IgZnJvbSB0aGUgZXhlY3V0aW9uLicpLFxuXHRleGl0Q29kZTogei5udW1iZXIoKS5kZXNjcmliZSgnUHJvY2VzcyBleGl0IGNvZGUgKDAgPSBzdWNjZXNzKS4nKSxcblx0c2F2ZWRfZmlsZXM6IHpcblx0XHQuYXJyYXkoei5zdHJpbmcoKSlcblx0XHQub3B0aW9uYWwoKVxuXHRcdC5kZXNjcmliZSgnL2hvbWUgcGF0aHMgb2YgdGhlIGZpbGVzIGNvcGllZCBvdXQgb2YgdGhlIHNhbmRib3gsIHdoaWNoIHRoZSB1c2VyIGNhbiBub3cgZG93bmxvYWQuJyksXG59KTtcblxuZXhwb3J0IHR5cGUgRGF0YUZpbGUgPSB6LmluZmVyPHR5cGVvZiBkYXRhRmlsZVNjaGVtYT47XG5leHBvcnQgdHlwZSBTYXZlRmlsZSA9IHouaW5mZXI8dHlwZW9mIHNhdmVGaWxlU2NoZW1hPjtcbmV4cG9ydCB0eXBlIElucHV0ID0gei5pbmZlcjx0eXBlb2YgaW5wdXRTY2hlbWE+O1xuZXhwb3J0IHR5cGUgT3V0cHV0ID0gei5pbmZlcjx0eXBlb2Ygb3V0cHV0U2NoZW1hPjtcbiJdLCJmaWxlIjoiL0Bmcy9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvdG9vbHMvZXhlY3V0ZS1zYW5kYm94ZWQtY29kZS50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvdG9vbHMvZXhlY3V0ZS1zYW5kYm94ZWQtY29kZS50cyIsIi9AZnMvaG9tZS9saWlpbmcvZmVlZGJhY2svdWlkNjkwNzkvYXBwcy9zaGFyZWQvc3JjL3Rvb2xzL2V4ZWN1dGUtc2FuZGJveGVkLWNvZGUudHMiLFtdXQ==

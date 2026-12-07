@@ -1,0 +1,55 @@
+__vite_ssr_exportName__("saveBoundaryFile", () => { try { return saveBoundaryFile } catch {} });
+__vite_ssr_exportName__("readBoundaryFile", () => { try { return readBoundaryFile } catch {} });
+__vite_ssr_exportName__("deleteBoundaryFile", () => { try { return deleteBoundaryFile } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:crypto", {"importedNames":["randomUUID"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/index.ts", {"importedNames":["BOUNDARY_FILE_SIMPLIFY_HINT","MAX_BOUNDARY_FILE_BYTES","validateGeoJson"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/utils/logger.ts", {"importedNames":["logger"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/services/storage/index.ts", {"importedNames":["getStorage","isStorageEnabled","STORAGE_DISABLED_MESSAGE"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/services/storage/keys.ts", {"importedNames":["projectRoot"]});
+
+
+
+
+
+/**
+* Validates an uploaded GeoJSON and writes it to the project's permanent storage, outside every user's space.
+* @throws Error when storage is disabled, the GeoJSON is invalid or the file is too large.
+*/
+const saveBoundaryFile = async (projectId, upload) => {
+	if (!(0,__vite_ssr_import_3__.isStorageEnabled)()) {
+		throw new Error(__vite_ssr_import_3__.STORAGE_DISABLED_MESSAGE);
+	};
+	const { geojson, featureCount } = (0,__vite_ssr_import_1__.validateGeoJson)(upload.geojson);
+	const data = Buffer.from(JSON.stringify(geojson));
+	if (data.byteLength > __vite_ssr_import_1__.MAX_BOUNDARY_FILE_BYTES) {
+		throw new Error(`GeoJSON files may not exceed ${__vite_ssr_import_1__.MAX_BOUNDARY_FILE_BYTES / 1024 / 1024} MB. ${__vite_ssr_import_1__.BOUNDARY_FILE_SIMPLIFY_HINT}`);
+	};
+	const storageKey = `${(0,__vite_ssr_import_4__.projectRoot)(projectId)}/map-boundaries/${(0,__vite_ssr_import_0__.randomUUID)()}.geojson`;
+	const stored = await (0,__vite_ssr_import_3__.getStorage)().write(storageKey, data, { contentType: "application/geo+json" });
+	return {
+		file: {
+			name: upload.fileName,
+			size: stored.size,
+			storageKey
+		},
+		featureCount
+	};
+};
+const readBoundaryFile = async (storageKey) => {
+	return (await (0,__vite_ssr_import_3__.getStorage)().read(storageKey)).toString("utf8");
+};
+/** A file left behind only wastes space, so a failed delete is logged rather than failing the settings change. */
+const deleteBoundaryFile = async (file) => {
+	if (!file || !(0,__vite_ssr_import_3__.isStorageEnabled)()) {
+		return;
+	};
+	try {
+		await (0,__vite_ssr_import_3__.getStorage)().delete(file.storageKey);
+	} catch (error) {
+		__vite_ssr_import_2__.logger.warn(`Failed to delete GeoJSON file ${file.storageKey}: ${String(error)}`, { source: "system" });
+	}
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7O0FBQUE7QUFFQTtBQU9BO0FBQ0E7QUFDQTs7Ozs7Ozs7OztBQVdPLE1BQU0sbUJBQW1CLE9BQy9CLFdBQ0EsV0FDaUM7Q0FDakMsSUFBSSxDQUFDLDRDQUFpQixFQUFHO0VBQ3hCLE1BQU0sSUFBSSxNQUFNLDhDQUF3QjtDQUN6QztDQUNBLE1BQU0sRUFBRSxTQUFTLGlCQUFpQiwwQ0FBZ0IsT0FBTyxPQUFPO0NBQ2hFLE1BQU0sT0FBTyxPQUFPLEtBQUssS0FBSyxVQUFVLE9BQU8sQ0FBQztDQUNoRCxJQUFJLEtBQUssYUFBYSwrQ0FBeUI7RUFDOUMsTUFBTSxJQUFJLE1BQ1QsZ0NBQWdDLGdEQUEwQixPQUFPLEtBQUssT0FBTyxtREFDOUU7Q0FDRDtDQUNBLE1BQU0sYUFBYSxHQUFHLHNDQUFZLFNBQVMsRUFBRSxrQkFBa0Isc0NBQVcsQ0FBRTtDQUM1RSxNQUFNLFNBQVMsTUFBTSxzQ0FBWSxDQUFDLE1BQU0sWUFBWSxNQUFNLEVBQUUsYUFBYSx1QkFBdUIsQ0FBQztDQUNqRyxPQUFPO0VBQUUsTUFBTTtHQUFFLE1BQU0sT0FBTztHQUFVLE1BQU0sT0FBTztHQUFNO0VBQVc7RUFBRztDQUFhO0FBQ3ZGO0FBRU8sTUFBTSxtQkFBbUIsT0FBTyxlQUF3QztDQUM5RSxRQUFRLE1BQU0sc0NBQVksQ0FBQyxLQUFLLFVBQVUsRUFBQyxDQUFFLFNBQVMsTUFBTTtBQUM3RDs7QUFHTyxNQUFNLHFCQUFxQixPQUFPLFNBQTBEO0NBQ2xHLElBQUksQ0FBQyxRQUFRLENBQUMsNENBQWlCLEVBQUc7RUFDakM7Q0FDRDtDQUNBLElBQUk7RUFDSCxNQUFNLHNDQUFZLENBQUMsT0FBTyxLQUFLLFVBQVU7Q0FDMUMsU0FBUyxPQUFPO0VBQ2YsNkJBQU8sS0FBSyxpQ0FBaUMsS0FBSyxXQUFXLElBQUksT0FBTyxLQUFLLEtBQUssRUFBRSxRQUFRLFNBQVMsQ0FBQztDQUN2RztBQUNEIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJtYXAtYm91bmRhcnktZmlsZXMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgcmFuZG9tVVVJRCB9IGZyb20gJ25vZGU6Y3J5cHRvJztcblxuaW1wb3J0IHtcblx0Qk9VTkRBUllfRklMRV9TSU1QTElGWV9ISU5ULFxuXHRNQVhfQk9VTkRBUllfRklMRV9CWVRFUyxcblx0dHlwZSBVcGxvYWRlZEJvdW5kYXJ5RmlsZSxcblx0dmFsaWRhdGVHZW9Kc29uLFxufSBmcm9tICdAbmFvL3NoYXJlZCc7XG5cbmltcG9ydCB7IGxvZ2dlciB9IGZyb20gJy4uL3V0aWxzL2xvZ2dlcic7XG5pbXBvcnQgeyBnZXRTdG9yYWdlLCBpc1N0b3JhZ2VFbmFibGVkLCBTVE9SQUdFX0RJU0FCTEVEX01FU1NBR0UgfSBmcm9tICcuL3N0b3JhZ2UnO1xuaW1wb3J0IHsgcHJvamVjdFJvb3QgfSBmcm9tICcuL3N0b3JhZ2Uva2V5cyc7XG5cbmV4cG9ydCBpbnRlcmZhY2UgU3RvcmVkQm91bmRhcnlGaWxlIHtcblx0ZmlsZTogVXBsb2FkZWRCb3VuZGFyeUZpbGU7XG5cdGZlYXR1cmVDb3VudDogbnVtYmVyO1xufVxuXG4vKipcbiAqIFZhbGlkYXRlcyBhbiB1cGxvYWRlZCBHZW9KU09OIGFuZCB3cml0ZXMgaXQgdG8gdGhlIHByb2plY3QncyBwZXJtYW5lbnQgc3RvcmFnZSwgb3V0c2lkZSBldmVyeSB1c2VyJ3Mgc3BhY2UuXG4gKiBAdGhyb3dzIEVycm9yIHdoZW4gc3RvcmFnZSBpcyBkaXNhYmxlZCwgdGhlIEdlb0pTT04gaXMgaW52YWxpZCBvciB0aGUgZmlsZSBpcyB0b28gbGFyZ2UuXG4gKi9cbmV4cG9ydCBjb25zdCBzYXZlQm91bmRhcnlGaWxlID0gYXN5bmMgKFxuXHRwcm9qZWN0SWQ6IHN0cmluZyxcblx0dXBsb2FkOiB7IGZpbGVOYW1lOiBzdHJpbmc7IGdlb2pzb246IHVua25vd24gfSxcbik6IFByb21pc2U8U3RvcmVkQm91bmRhcnlGaWxlPiA9PiB7XG5cdGlmICghaXNTdG9yYWdlRW5hYmxlZCgpKSB7XG5cdFx0dGhyb3cgbmV3IEVycm9yKFNUT1JBR0VfRElTQUJMRURfTUVTU0FHRSk7XG5cdH1cblx0Y29uc3QgeyBnZW9qc29uLCBmZWF0dXJlQ291bnQgfSA9IHZhbGlkYXRlR2VvSnNvbih1cGxvYWQuZ2VvanNvbik7XG5cdGNvbnN0IGRhdGEgPSBCdWZmZXIuZnJvbShKU09OLnN0cmluZ2lmeShnZW9qc29uKSk7XG5cdGlmIChkYXRhLmJ5dGVMZW5ndGggPiBNQVhfQk9VTkRBUllfRklMRV9CWVRFUykge1xuXHRcdHRocm93IG5ldyBFcnJvcihcblx0XHRcdGBHZW9KU09OIGZpbGVzIG1heSBub3QgZXhjZWVkICR7TUFYX0JPVU5EQVJZX0ZJTEVfQllURVMgLyAxMDI0IC8gMTAyNH0gTUIuICR7Qk9VTkRBUllfRklMRV9TSU1QTElGWV9ISU5UfWAsXG5cdFx0KTtcblx0fVxuXHRjb25zdCBzdG9yYWdlS2V5ID0gYCR7cHJvamVjdFJvb3QocHJvamVjdElkKX0vbWFwLWJvdW5kYXJpZXMvJHtyYW5kb21VVUlEKCl9Lmdlb2pzb25gO1xuXHRjb25zdCBzdG9yZWQgPSBhd2FpdCBnZXRTdG9yYWdlKCkud3JpdGUoc3RvcmFnZUtleSwgZGF0YSwgeyBjb250ZW50VHlwZTogJ2FwcGxpY2F0aW9uL2dlbytqc29uJyB9KTtcblx0cmV0dXJuIHsgZmlsZTogeyBuYW1lOiB1cGxvYWQuZmlsZU5hbWUsIHNpemU6IHN0b3JlZC5zaXplLCBzdG9yYWdlS2V5IH0sIGZlYXR1cmVDb3VudCB9O1xufTtcblxuZXhwb3J0IGNvbnN0IHJlYWRCb3VuZGFyeUZpbGUgPSBhc3luYyAoc3RvcmFnZUtleTogc3RyaW5nKTogUHJvbWlzZTxzdHJpbmc+ID0+IHtcblx0cmV0dXJuIChhd2FpdCBnZXRTdG9yYWdlKCkucmVhZChzdG9yYWdlS2V5KSkudG9TdHJpbmcoJ3V0ZjgnKTtcbn07XG5cbi8qKiBBIGZpbGUgbGVmdCBiZWhpbmQgb25seSB3YXN0ZXMgc3BhY2UsIHNvIGEgZmFpbGVkIGRlbGV0ZSBpcyBsb2dnZWQgcmF0aGVyIHRoYW4gZmFpbGluZyB0aGUgc2V0dGluZ3MgY2hhbmdlLiAqL1xuZXhwb3J0IGNvbnN0IGRlbGV0ZUJvdW5kYXJ5RmlsZSA9IGFzeW5jIChmaWxlOiBVcGxvYWRlZEJvdW5kYXJ5RmlsZSB8IHVuZGVmaW5lZCk6IFByb21pc2U8dm9pZD4gPT4ge1xuXHRpZiAoIWZpbGUgfHwgIWlzU3RvcmFnZUVuYWJsZWQoKSkge1xuXHRcdHJldHVybjtcblx0fVxuXHR0cnkge1xuXHRcdGF3YWl0IGdldFN0b3JhZ2UoKS5kZWxldGUoZmlsZS5zdG9yYWdlS2V5KTtcblx0fSBjYXRjaCAoZXJyb3IpIHtcblx0XHRsb2dnZXIud2FybihgRmFpbGVkIHRvIGRlbGV0ZSBHZW9KU09OIGZpbGUgJHtmaWxlLnN0b3JhZ2VLZXl9OiAke1N0cmluZyhlcnJvcil9YCwgeyBzb3VyY2U6ICdzeXN0ZW0nIH0pO1xuXHR9XG59O1xuIl0sImZpbGUiOiIvc3JjL3NlcnZpY2VzL21hcC1ib3VuZGFyeS1maWxlcy50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL21hcC1ib3VuZGFyeS1maWxlcy50cyIsIi9zcmMvc2VydmljZXMvbWFwLWJvdW5kYXJ5LWZpbGVzLnRzIixbXV0=

@@ -1,0 +1,32 @@
+__vite_ssr_exportName__("QUICKJS_WASM_FILENAME", () => { try { return QUICKJS_WASM_FILENAME } catch {} });
+__vite_ssr_exportName__("loadQuickJsWasm", () => { try { return loadQuickJsWasm } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:fs", {"importedNames":["existsSync"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:fs/promises", {"importedNames":["readFile"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("node:module", {"importedNames":["createRequire"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("node:path", {"importedNames":["dirname","join"]});
+
+
+
+
+const QUICKJS_WASM_FILENAME = "quickjs.wasm";
+let compiledModule = null;
+/** Compiles the QuickJS wasm once; every run instantiates its own VM from the shared module. */
+function loadQuickJsWasm() {
+	compiledModule ??= Promise.resolve().then(() => (0,__vite_ssr_import_1__.readFile)(resolveQuickJsWasmPath())).then((bytes) => WebAssembly.compile(bytes)).catch((error) => {
+		compiledModule = null;
+		throw error;
+	});
+	return compiledModule;
+};
+/** The standalone build ships the wasm next to the binary, where no node_modules exists. */
+function resolveQuickJsWasmPath() {
+	const besideExecutable = (0,__vite_ssr_import_3__.join)((0,__vite_ssr_import_3__.dirname)(process.execPath), QUICKJS_WASM_FILENAME);
+	if ((0,__vite_ssr_import_0__.existsSync)(besideExecutable)) {
+		return besideExecutable;
+	};
+	return (0,__vite_ssr_import_2__.createRequire)(__vite_ssr_import_meta__.url).resolve(`quickjs-wasi/${QUICKJS_WASM_FILENAME}`);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUNBO0FBQ0E7QUFDQTs7Ozs7QUFFTyxNQUFNLHdCQUF3QjtBQUVyQyxJQUFJLGlCQUFxRDs7QUFHbEQsU0FBUyxrQkFBK0M7Q0FDOUQsbUJBQW1CLFFBQVEsUUFBUSxDQUFDLENBQ2xDLFdBQVcsbUNBQVMsdUJBQXVCLENBQUMsQ0FBQyxDQUFDLENBQzlDLE1BQU0sVUFBVSxZQUFZLFFBQVEsS0FBSyxDQUFDLENBQUMsQ0FDM0MsT0FBTyxVQUFtQjtFQUMxQixpQkFBaUI7RUFDakIsTUFBTTtDQUNQLENBQUM7Q0FDRixPQUFPO0FBQ1I7O0FBR0EsU0FBUyx5QkFBaUM7Q0FDekMsTUFBTSxtQkFBbUIsK0JBQUssa0NBQVEsUUFBUSxRQUFRLEdBQUcscUJBQXFCO0NBQzlFLElBQUkscUNBQVcsZ0JBQWdCLEdBQUc7RUFDakMsT0FBTztDQUNSO0NBQ0EsT0FBTyx3Q0FBYyx5QkFBWSxHQUFHLENBQUMsQ0FBQyxRQUFRLGdCQUFnQix1QkFBdUI7QUFDdEYiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbIndhc20udHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgZXhpc3RzU3luYyB9IGZyb20gJ25vZGU6ZnMnO1xuaW1wb3J0IHsgcmVhZEZpbGUgfSBmcm9tICdub2RlOmZzL3Byb21pc2VzJztcbmltcG9ydCB7IGNyZWF0ZVJlcXVpcmUgfSBmcm9tICdub2RlOm1vZHVsZSc7XG5pbXBvcnQgeyBkaXJuYW1lLCBqb2luIH0gZnJvbSAnbm9kZTpwYXRoJztcblxuZXhwb3J0IGNvbnN0IFFVSUNLSlNfV0FTTV9GSUxFTkFNRSA9ICdxdWlja2pzLndhc20nO1xuXG5sZXQgY29tcGlsZWRNb2R1bGU6IFByb21pc2U8V2ViQXNzZW1ibHkuTW9kdWxlPiB8IG51bGwgPSBudWxsO1xuXG4vKiogQ29tcGlsZXMgdGhlIFF1aWNrSlMgd2FzbSBvbmNlOyBldmVyeSBydW4gaW5zdGFudGlhdGVzIGl0cyBvd24gVk0gZnJvbSB0aGUgc2hhcmVkIG1vZHVsZS4gKi9cbmV4cG9ydCBmdW5jdGlvbiBsb2FkUXVpY2tKc1dhc20oKTogUHJvbWlzZTxXZWJBc3NlbWJseS5Nb2R1bGU+IHtcblx0Y29tcGlsZWRNb2R1bGUgPz89IFByb21pc2UucmVzb2x2ZSgpXG5cdFx0LnRoZW4oKCkgPT4gcmVhZEZpbGUocmVzb2x2ZVF1aWNrSnNXYXNtUGF0aCgpKSlcblx0XHQudGhlbigoYnl0ZXMpID0+IFdlYkFzc2VtYmx5LmNvbXBpbGUoYnl0ZXMpKVxuXHRcdC5jYXRjaCgoZXJyb3I6IHVua25vd24pID0+IHtcblx0XHRcdGNvbXBpbGVkTW9kdWxlID0gbnVsbDtcblx0XHRcdHRocm93IGVycm9yO1xuXHRcdH0pO1xuXHRyZXR1cm4gY29tcGlsZWRNb2R1bGU7XG59XG5cbi8qKiBUaGUgc3RhbmRhbG9uZSBidWlsZCBzaGlwcyB0aGUgd2FzbSBuZXh0IHRvIHRoZSBiaW5hcnksIHdoZXJlIG5vIG5vZGVfbW9kdWxlcyBleGlzdHMuICovXG5mdW5jdGlvbiByZXNvbHZlUXVpY2tKc1dhc21QYXRoKCk6IHN0cmluZyB7XG5cdGNvbnN0IGJlc2lkZUV4ZWN1dGFibGUgPSBqb2luKGRpcm5hbWUocHJvY2Vzcy5leGVjUGF0aCksIFFVSUNLSlNfV0FTTV9GSUxFTkFNRSk7XG5cdGlmIChleGlzdHNTeW5jKGJlc2lkZUV4ZWN1dGFibGUpKSB7XG5cdFx0cmV0dXJuIGJlc2lkZUV4ZWN1dGFibGU7XG5cdH1cblx0cmV0dXJuIGNyZWF0ZVJlcXVpcmUoaW1wb3J0Lm1ldGEudXJsKS5yZXNvbHZlKGBxdWlja2pzLXdhc2kvJHtRVUlDS0pTX1dBU01fRklMRU5BTUV9YCk7XG59XG4iXSwiZmlsZSI6Ii9zcmMvc2VydmljZXMvY29kZW1vZGUvd2FzbS50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL2NvZGVtb2RlL3dhc20udHMiLCIvc3JjL3NlcnZpY2VzL2NvZGVtb2RlL3dhc20udHMiLFtdXQ==

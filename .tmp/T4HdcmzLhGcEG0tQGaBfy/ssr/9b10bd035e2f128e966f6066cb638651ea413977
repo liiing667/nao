@@ -1,0 +1,79 @@
+__vite_ssr_exportName__("createMcpConnectTool", () => { try { return createMcpConnectTool } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/index.ts", {"importedNames":["NAO_INTERNAL_MCP_SERVER"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/tools/index.ts", {"importedNames":["mcpConnect"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/services/mcp.ts", {"importedNames":["mcpService"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/services/mcp-oauth.ts", {"importedNames":["McpAuthRequiredError"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/services/nao-internal-mcp.ts", {"importedNames":["listNaoInternalMcpTools"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/src/utils/tools.ts", {"importedNames":["createTool"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/src/agents/tools/mcp-call.ts", {"importedNames":["assertServerAllowed","authRequiredOutput","authRequiredText","isAuthRequired"]});
+
+
+
+
+
+
+
+const DESCRIPTION = [
+	"Connect an MCP server so its tools become usable, and list the tools it exposes.",
+	"",
+	"Use this when a server folder under /agent/mcps/ is empty or missing: its tools have not been",
+	"discovered yet, which does not mean the server has none. Use it too when a call returned",
+	"AUTH_REQUIRED. If the user must connect their account, a Connect button appears in the chat —",
+	"stop there and let them connect, then read the tool specs and call the tool with `mcp_call`."
+].join("\n");
+const isConnected = (output) => !!output && typeof output === "object" && Array.isArray(output.tools);
+const connectedText = ({ server, tools }) => {
+	if (tools.length === 0) {
+		return `Connected to "${server}", but it exposes no tool you are allowed to use.`;
+	};
+	return [`Connected to "${server}". Its tools are now available: ${tools.join(", ")}.`, `Read /agent/mcps/${server}/<tool>.json for a tool's request schema, then invoke it with mcp_call.`].join(" ");
+};
+const extractText = (output) => {
+	if ((0,__vite_ssr_import_6__.isAuthRequired)(output)) {
+		return (0,__vite_ssr_import_6__.authRequiredText)(output.server);
+	};
+	if (isConnected(output)) {
+		return connectedText(output);
+	};
+	return JSON.stringify(output);
+};
+/** Connects a server on behalf of the chatting user, so a project no admin ever connected still works. */
+const createMcpConnectTool = (allowedServers) => (0,__vite_ssr_import_5__.createTool)({
+	description: DESCRIPTION,
+	inputSchema: __vite_ssr_import_1__.mcpConnect.InputSchema,
+	execute: async ({ server }, context) => {
+		(0,__vite_ssr_import_6__.assertServerAllowed)(server, allowedServers);
+		if (server === __vite_ssr_import_0__.NAO_INTERNAL_MCP_SERVER) {
+			const tools = await (0,__vite_ssr_import_4__.listNaoInternalMcpTools)(context);
+			return {
+				server,
+				tools: tools.map((tool) => tool.name)
+			};
+		};
+		try {
+			const tools = await __vite_ssr_import_2__.mcpService.connectForUser({
+				projectId: context.projectId,
+				userId: context.userId,
+				server,
+				access: context.mcpAccess
+			});
+			return {
+				server,
+				tools
+			};
+		} catch (error) {
+			if (error instanceof __vite_ssr_import_3__.McpAuthRequiredError) {
+				return (0,__vite_ssr_import_6__.authRequiredOutput)(error.server);
+			};
+			throw error;
+		}
+	},
+	toModelOutput: ({ output }) => ({
+		type: "text",
+		value: extractText(output)
+	})
+});
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBQ0E7QUFFQTtBQUNBO0FBQ0E7QUFDQTtBQUNBOzs7Ozs7OztBQUVBLE1BQU0sY0FBYztDQUNuQjtDQUNBO0NBQ0E7Q0FDQTtDQUNBO0NBQ0E7QUFDRCxDQUFDLENBQUMsS0FBSyxJQUFJO0FBT1gsTUFBTSxlQUFlLFdBQ3BCLENBQUMsQ0FBQyxVQUFVLE9BQU8sV0FBVyxZQUFZLE1BQU0sUUFBUyxPQUE4QixLQUFLO0FBRTdGLE1BQU0saUJBQWlCLEVBQUUsUUFBUSxZQUF3QztDQUN4RSxJQUFJLE1BQU0sV0FBVyxHQUFHO0VBQ3ZCLE9BQU8saUJBQWlCLE9BQU87Q0FDaEM7Q0FDQSxPQUFPLENBQ04saUJBQWlCLE9BQU8sa0NBQWtDLE1BQU0sS0FBSyxJQUFJLEVBQUUsSUFDM0Usb0JBQW9CLE9BQU8sd0VBQzVCLENBQUMsQ0FBQyxLQUFLLEdBQUc7QUFDWDtBQUVBLE1BQU0sZUFBZSxXQUE0QjtDQUNoRCxJQUFJLHlDQUFlLE1BQU0sR0FBRztFQUMzQixPQUFPLDJDQUFpQixPQUFPLE1BQU07Q0FDdEM7Q0FDQSxJQUFJLFlBQVksTUFBTSxHQUFHO0VBQ3hCLE9BQU8sY0FBYyxNQUFNO0NBQzVCO0NBQ0EsT0FBTyxLQUFLLFVBQVUsTUFBTTtBQUM3Qjs7QUFHTyxNQUFNLHdCQUF3QixtQkFDcEMscUNBQXNDO0NBQ3JDLGFBQWE7Q0FDYixhQUFhLGlDQUFXO0NBQ3hCLFNBQVMsT0FBTyxFQUFFLFVBQVUsWUFBWTtFQUN2Qyw4Q0FBb0IsUUFBUSxjQUFjO0VBQzFDLElBQUksV0FBVywrQ0FBeUI7R0FDdkMsTUFBTSxRQUFRLE1BQU0sa0RBQXdCLE9BQU87R0FDbkQsT0FBTztJQUFFO0lBQVEsT0FBTyxNQUFNLEtBQUssU0FBUyxLQUFLLElBQUk7R0FBRTtFQUN4RDtFQUNBLElBQUk7R0FDSCxNQUFNLFFBQVEsTUFBTSxpQ0FBVyxlQUFlO0lBQzdDLFdBQVcsUUFBUTtJQUNuQixRQUFRLFFBQVE7SUFDaEI7SUFDQSxRQUFRLFFBQVE7R0FDakIsQ0FBQztHQUNELE9BQU87SUFBRTtJQUFRO0dBQU07RUFDeEIsU0FBUyxPQUFPO0dBQ2YsSUFBSSxpQkFBaUIsNENBQXNCO0lBQzFDLE9BQU8sNkNBQW1CLE1BQU0sTUFBTTtHQUN2QztHQUNBLE1BQU07RUFDUDtDQUNEO0NBQ0EsZ0JBQWdCLEVBQUUsY0FBYztFQUFFLE1BQU07RUFBUSxPQUFPLFlBQVksTUFBTTtDQUFFO0FBQzVFLENBQUMiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbIm1jcC1jb25uZWN0LnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IE5BT19JTlRFUk5BTF9NQ1BfU0VSVkVSIH0gZnJvbSAnQG5hby9zaGFyZWQnO1xuaW1wb3J0IHsgbWNwQ29ubmVjdCB9IGZyb20gJ0BuYW8vc2hhcmVkL3Rvb2xzJztcblxuaW1wb3J0IHsgbWNwU2VydmljZSB9IGZyb20gJy4uLy4uL3NlcnZpY2VzL21jcCc7XG5pbXBvcnQgeyBNY3BBdXRoUmVxdWlyZWRFcnJvciB9IGZyb20gJy4uLy4uL3NlcnZpY2VzL21jcC1vYXV0aCc7XG5pbXBvcnQgeyBsaXN0TmFvSW50ZXJuYWxNY3BUb29scyB9IGZyb20gJy4uLy4uL3NlcnZpY2VzL25hby1pbnRlcm5hbC1tY3AnO1xuaW1wb3J0IHsgY3JlYXRlVG9vbCB9IGZyb20gJy4uLy4uL3V0aWxzL3Rvb2xzJztcbmltcG9ydCB7IGFzc2VydFNlcnZlckFsbG93ZWQsIGF1dGhSZXF1aXJlZE91dHB1dCwgYXV0aFJlcXVpcmVkVGV4dCwgaXNBdXRoUmVxdWlyZWQgfSBmcm9tICcuL21jcC1jYWxsJztcblxuY29uc3QgREVTQ1JJUFRJT04gPSBbXG5cdCdDb25uZWN0IGFuIE1DUCBzZXJ2ZXIgc28gaXRzIHRvb2xzIGJlY29tZSB1c2FibGUsIGFuZCBsaXN0IHRoZSB0b29scyBpdCBleHBvc2VzLicsXG5cdCcnLFxuXHQnVXNlIHRoaXMgd2hlbiBhIHNlcnZlciBmb2xkZXIgdW5kZXIgL2FnZW50L21jcHMvIGlzIGVtcHR5IG9yIG1pc3Npbmc6IGl0cyB0b29scyBoYXZlIG5vdCBiZWVuJyxcblx0J2Rpc2NvdmVyZWQgeWV0LCB3aGljaCBkb2VzIG5vdCBtZWFuIHRoZSBzZXJ2ZXIgaGFzIG5vbmUuIFVzZSBpdCB0b28gd2hlbiBhIGNhbGwgcmV0dXJuZWQnLFxuXHQnQVVUSF9SRVFVSVJFRC4gSWYgdGhlIHVzZXIgbXVzdCBjb25uZWN0IHRoZWlyIGFjY291bnQsIGEgQ29ubmVjdCBidXR0b24gYXBwZWFycyBpbiB0aGUgY2hhdCDigJQnLFxuXHQnc3RvcCB0aGVyZSBhbmQgbGV0IHRoZW0gY29ubmVjdCwgdGhlbiByZWFkIHRoZSB0b29sIHNwZWNzIGFuZCBjYWxsIHRoZSB0b29sIHdpdGggYG1jcF9jYWxsYC4nLFxuXS5qb2luKCdcXG4nKTtcblxuaW50ZXJmYWNlIE1jcENvbm5lY3RlZE91dHB1dCB7XG5cdHNlcnZlcjogc3RyaW5nO1xuXHR0b29sczogc3RyaW5nW107XG59XG5cbmNvbnN0IGlzQ29ubmVjdGVkID0gKG91dHB1dDogdW5rbm93bik6IG91dHB1dCBpcyBNY3BDb25uZWN0ZWRPdXRwdXQgPT5cblx0ISFvdXRwdXQgJiYgdHlwZW9mIG91dHB1dCA9PT0gJ29iamVjdCcgJiYgQXJyYXkuaXNBcnJheSgob3V0cHV0IGFzIE1jcENvbm5lY3RlZE91dHB1dCkudG9vbHMpO1xuXG5jb25zdCBjb25uZWN0ZWRUZXh0ID0gKHsgc2VydmVyLCB0b29scyB9OiBNY3BDb25uZWN0ZWRPdXRwdXQpOiBzdHJpbmcgPT4ge1xuXHRpZiAodG9vbHMubGVuZ3RoID09PSAwKSB7XG5cdFx0cmV0dXJuIGBDb25uZWN0ZWQgdG8gXCIke3NlcnZlcn1cIiwgYnV0IGl0IGV4cG9zZXMgbm8gdG9vbCB5b3UgYXJlIGFsbG93ZWQgdG8gdXNlLmA7XG5cdH1cblx0cmV0dXJuIFtcblx0XHRgQ29ubmVjdGVkIHRvIFwiJHtzZXJ2ZXJ9XCIuIEl0cyB0b29scyBhcmUgbm93IGF2YWlsYWJsZTogJHt0b29scy5qb2luKCcsICcpfS5gLFxuXHRcdGBSZWFkIC9hZ2VudC9tY3BzLyR7c2VydmVyfS88dG9vbD4uanNvbiBmb3IgYSB0b29sJ3MgcmVxdWVzdCBzY2hlbWEsIHRoZW4gaW52b2tlIGl0IHdpdGggbWNwX2NhbGwuYCxcblx0XS5qb2luKCcgJyk7XG59O1xuXG5jb25zdCBleHRyYWN0VGV4dCA9IChvdXRwdXQ6IHVua25vd24pOiBzdHJpbmcgPT4ge1xuXHRpZiAoaXNBdXRoUmVxdWlyZWQob3V0cHV0KSkge1xuXHRcdHJldHVybiBhdXRoUmVxdWlyZWRUZXh0KG91dHB1dC5zZXJ2ZXIpO1xuXHR9XG5cdGlmIChpc0Nvbm5lY3RlZChvdXRwdXQpKSB7XG5cdFx0cmV0dXJuIGNvbm5lY3RlZFRleHQob3V0cHV0KTtcblx0fVxuXHRyZXR1cm4gSlNPTi5zdHJpbmdpZnkob3V0cHV0KTtcbn07XG5cbi8qKiBDb25uZWN0cyBhIHNlcnZlciBvbiBiZWhhbGYgb2YgdGhlIGNoYXR0aW5nIHVzZXIsIHNvIGEgcHJvamVjdCBubyBhZG1pbiBldmVyIGNvbm5lY3RlZCBzdGlsbCB3b3Jrcy4gKi9cbmV4cG9ydCBjb25zdCBjcmVhdGVNY3BDb25uZWN0VG9vbCA9IChhbGxvd2VkU2VydmVyczogc3RyaW5nW10gfCBudWxsKSA9PlxuXHRjcmVhdGVUb29sPG1jcENvbm5lY3QuSW5wdXQsIHVua25vd24+KHtcblx0XHRkZXNjcmlwdGlvbjogREVTQ1JJUFRJT04sXG5cdFx0aW5wdXRTY2hlbWE6IG1jcENvbm5lY3QuSW5wdXRTY2hlbWEsXG5cdFx0ZXhlY3V0ZTogYXN5bmMgKHsgc2VydmVyIH0sIGNvbnRleHQpID0+IHtcblx0XHRcdGFzc2VydFNlcnZlckFsbG93ZWQoc2VydmVyLCBhbGxvd2VkU2VydmVycyk7XG5cdFx0XHRpZiAoc2VydmVyID09PSBOQU9fSU5URVJOQUxfTUNQX1NFUlZFUikge1xuXHRcdFx0XHRjb25zdCB0b29scyA9IGF3YWl0IGxpc3ROYW9JbnRlcm5hbE1jcFRvb2xzKGNvbnRleHQpO1xuXHRcdFx0XHRyZXR1cm4geyBzZXJ2ZXIsIHRvb2xzOiB0b29scy5tYXAoKHRvb2wpID0+IHRvb2wubmFtZSkgfSBzYXRpc2ZpZXMgTWNwQ29ubmVjdGVkT3V0cHV0O1xuXHRcdFx0fVxuXHRcdFx0dHJ5IHtcblx0XHRcdFx0Y29uc3QgdG9vbHMgPSBhd2FpdCBtY3BTZXJ2aWNlLmNvbm5lY3RGb3JVc2VyKHtcblx0XHRcdFx0XHRwcm9qZWN0SWQ6IGNvbnRleHQucHJvamVjdElkLFxuXHRcdFx0XHRcdHVzZXJJZDogY29udGV4dC51c2VySWQsXG5cdFx0XHRcdFx0c2VydmVyLFxuXHRcdFx0XHRcdGFjY2VzczogY29udGV4dC5tY3BBY2Nlc3MsXG5cdFx0XHRcdH0pO1xuXHRcdFx0XHRyZXR1cm4geyBzZXJ2ZXIsIHRvb2xzIH0gc2F0aXNmaWVzIE1jcENvbm5lY3RlZE91dHB1dDtcblx0XHRcdH0gY2F0Y2ggKGVycm9yKSB7XG5cdFx0XHRcdGlmIChlcnJvciBpbnN0YW5jZW9mIE1jcEF1dGhSZXF1aXJlZEVycm9yKSB7XG5cdFx0XHRcdFx0cmV0dXJuIGF1dGhSZXF1aXJlZE91dHB1dChlcnJvci5zZXJ2ZXIpO1xuXHRcdFx0XHR9XG5cdFx0XHRcdHRocm93IGVycm9yO1xuXHRcdFx0fVxuXHRcdH0sXG5cdFx0dG9Nb2RlbE91dHB1dDogKHsgb3V0cHV0IH0pID0+ICh7IHR5cGU6ICd0ZXh0JywgdmFsdWU6IGV4dHJhY3RUZXh0KG91dHB1dCkgfSksXG5cdH0pO1xuIl0sImZpbGUiOiIvc3JjL2FnZW50cy90b29scy9tY3AtY29ubmVjdC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy90b29scy9tY3AtY29ubmVjdC50cyIsIi9zcmMvYWdlbnRzL3Rvb2xzL21jcC1jb25uZWN0LnRzIixbXV0=

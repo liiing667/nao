@@ -1,0 +1,19 @@
+__vite_ssr_exportName__("databaseNow", () => { try { return databaseNow } catch {} });
+__vite_ssr_exportName__("databaseTimeIn", () => { try { return databaseTimeIn } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/drizzle-orm/index.js", {"importedNames":["sql"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/db/dbConfig.ts", {"importedNames":["default","Dialect"]});
+
+
+const isPostgres = __vite_ssr_import_1__.default.dialect === __vite_ssr_import_1__.Dialect.Postgres;
+/** The database clock, shared by every backend instance, unlike each host's own clock. */
+const databaseNow = isPostgres ? __vite_ssr_import_0__.sql`now()` : __vite_ssr_import_0__.sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+function databaseTimeIn(durationMs) {
+	if (isPostgres) {
+		return __vite_ssr_import_0__.sql`${databaseNow} + make_interval(secs => ${durationMs} / 1000.0)`;
+	};
+	return __vite_ssr_import_0__.sql`${databaseNow} + ${durationMs}`;
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUVBOzs7QUFFQSxNQUFNLGFBQWEsOEJBQVMsWUFBWSw4QkFBUTs7QUFHekMsTUFBTSxjQUFjLGFBQWEseUJBQUcsVUFBVSx5QkFBRztBQUVqRCxTQUFTLGVBQWUsWUFBb0I7Q0FDbEQsSUFBSSxZQUFZO0VBQ2YsT0FBTyx5QkFBRyxHQUFHLFlBQVksMkJBQTJCLFdBQVc7Q0FDaEU7Q0FDQSxPQUFPLHlCQUFHLEdBQUcsWUFBWSxLQUFLO0FBQy9CIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJkYXRhYmFzZS10aW1lLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHNxbCB9IGZyb20gJ2RyaXp6bGUtb3JtJztcblxuaW1wb3J0IGRiQ29uZmlnLCB7IERpYWxlY3QgfSBmcm9tICcuLi9kYi9kYkNvbmZpZyc7XG5cbmNvbnN0IGlzUG9zdGdyZXMgPSBkYkNvbmZpZy5kaWFsZWN0ID09PSBEaWFsZWN0LlBvc3RncmVzO1xuXG4vKiogVGhlIGRhdGFiYXNlIGNsb2NrLCBzaGFyZWQgYnkgZXZlcnkgYmFja2VuZCBpbnN0YW5jZSwgdW5saWtlIGVhY2ggaG9zdCdzIG93biBjbG9jay4gKi9cbmV4cG9ydCBjb25zdCBkYXRhYmFzZU5vdyA9IGlzUG9zdGdyZXMgPyBzcWxgbm93KClgIDogc3FsYChjYXN0KHVuaXhlcG9jaCgnc3Vic2Vjb25kJykgKiAxMDAwIGFzIGludGVnZXIpKWA7XG5cbmV4cG9ydCBmdW5jdGlvbiBkYXRhYmFzZVRpbWVJbihkdXJhdGlvbk1zOiBudW1iZXIpIHtcblx0aWYgKGlzUG9zdGdyZXMpIHtcblx0XHRyZXR1cm4gc3FsYCR7ZGF0YWJhc2VOb3d9ICsgbWFrZV9pbnRlcnZhbChzZWNzID0+ICR7ZHVyYXRpb25Nc30gLyAxMDAwLjApYDtcblx0fVxuXHRyZXR1cm4gc3FsYCR7ZGF0YWJhc2VOb3d9ICsgJHtkdXJhdGlvbk1zfWA7XG59XG4iXSwiZmlsZSI6Ii9zcmMvcXVlcmllcy9kYXRhYmFzZS10aW1lLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3F1ZXJpZXMvZGF0YWJhc2UtdGltZS50cyIsIi9zcmMvcXVlcmllcy9kYXRhYmFzZS10aW1lLnRzIixbXV0=

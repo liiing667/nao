@@ -45,6 +45,34 @@ export function findLatestExecuteSqlInMessages(messages: UIMessage[], queryId: s
 	return indexed.get(queryId) ?? null;
 }
 
+/**
+ * The exact query part a chart/citation was created against, addressed by its tool call id.
+ * Unlike {@link findLatestExecuteSqlInMessages} this never follows an in-place re-run: a missing
+ * part means the pinned result was cleaned up and the caller must show an invalidation state.
+ */
+export function findExecuteSqlByToolCallId(messages: UIMessage[], toolCallId: string): SourceQuery | null {
+	for (const message of messages) {
+		for (const part of message.parts) {
+			const sourceQuery = toSourceQuery(part);
+			if (sourceQuery?.toolCallId === toolCallId) {
+				return sourceQuery;
+			}
+		}
+	}
+	return null;
+}
+
+/**
+ * True when the chat still holds a query part with this query id but none matches the pinned
+ * tool call id — i.e. the source query was re-run or cleaned up after the view was created.
+ */
+export function isPinnedSourceQueryStale(messages: UIMessage[], queryId: string, pinnedToolCallId: string): boolean {
+	if (findExecuteSqlByToolCallId(messages, pinnedToolCallId)) {
+		return false;
+	}
+	return findLatestExecuteSqlInMessages(messages, queryId) !== null;
+}
+
 function toSourceQuery(part: UIMessagePart): SourceQuery | null {
 	if (part.type === 'tool-execute_sql') {
 		const toolPart = part as UIToolPart<'execute_sql'>;

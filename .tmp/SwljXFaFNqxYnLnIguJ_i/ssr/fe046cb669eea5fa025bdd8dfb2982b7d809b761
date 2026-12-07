@@ -1,0 +1,32 @@
+__vite_ssr_exportName__("sanitizeCron", () => { try { return sanitizeCron } catch {} });
+__vite_ssr_exportName__("getTestScheduleCronError", () => { try { return getTestScheduleCronError } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/.tmp/stubs/generic/cron-parser/index.js", {"importedNames":["CronExpressionParser"]});
+
+const MIN_TEST_SCHEDULE_INTERVAL_MS = 60 * 6e4;
+const CHECKED_TEST_SCHEDULE_TICKS = 24;
+/** Models like to wrap the expression in backticks, sometimes as a fenced block with a language tag. */
+function sanitizeCron(answer) {
+	const fenced = answer.trim().match(/^```[a-zA-Z0-9-]*\n([\s\S]*?)\n?```$/);
+	return (fenced ? fenced[1] : answer).replace(/^`+|`+$/g, "").trim();
+};
+/** Why a cron cannot schedule test runs: it is invalid, or it ticks more than once an hour while every run asks the models. */
+function getTestScheduleCronError(cron) {
+	try {
+		const ticks = __vite_ssr_import_0__.CronExpressionParser.parse(cron);
+		let previousTick = ticks.next().getTime();
+		for (let tick = 0; tick < CHECKED_TEST_SCHEDULE_TICKS; tick++) {
+			const nextTick = ticks.next().getTime();
+			if (nextTick - previousTick < MIN_TEST_SCHEDULE_INTERVAL_MS) {
+				return "Schedule the tests at most once an hour.";
+			};
+			previousTick = nextTick;
+		};
+		return null;
+	} catch {
+		return `Invalid cron expression: ${cron}`;
+	}
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTs7QUFFQSxNQUFNLGdDQUFnQyxLQUFLO0FBQzNDLE1BQU0sOEJBQThCOztBQUc3QixTQUFTLGFBQWEsUUFBd0I7Q0FDcEQsTUFBTSxTQUFTLE9BQU8sS0FBSyxDQUFDLENBQUMsTUFBTSxzQ0FBc0M7Q0FDekUsUUFBUSxTQUFTLE9BQU8sS0FBSyxPQUFNLENBQUUsUUFBUSxZQUFZLEVBQUUsQ0FBQyxDQUFDLEtBQUs7QUFDbkU7O0FBR08sU0FBUyx5QkFBeUIsTUFBNkI7Q0FDckUsSUFBSTtFQUNILE1BQU0sUUFBUSwyQ0FBcUIsTUFBTSxJQUFJO0VBQzdDLElBQUksZUFBZSxNQUFNLEtBQUssQ0FBQyxDQUFDLFFBQVE7RUFDeEMsS0FBSyxJQUFJLE9BQU8sR0FBRyxPQUFPLDZCQUE2QixRQUFRO0dBQzlELE1BQU0sV0FBVyxNQUFNLEtBQUssQ0FBQyxDQUFDLFFBQVE7R0FDdEMsSUFBSSxXQUFXLGVBQWUsK0JBQStCO0lBQzVELE9BQU87R0FDUjtHQUNBLGVBQWU7RUFDaEI7RUFDQSxPQUFPO0NBQ1IsUUFBUTtFQUNQLE9BQU8sNEJBQTRCO0NBQ3BDO0FBQ0QiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImNyb24udHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgQ3JvbkV4cHJlc3Npb25QYXJzZXIgfSBmcm9tICdjcm9uLXBhcnNlcic7XG5cbmNvbnN0IE1JTl9URVNUX1NDSEVEVUxFX0lOVEVSVkFMX01TID0gNjAgKiA2MF8wMDA7XG5jb25zdCBDSEVDS0VEX1RFU1RfU0NIRURVTEVfVElDS1MgPSAyNDtcblxuLyoqIE1vZGVscyBsaWtlIHRvIHdyYXAgdGhlIGV4cHJlc3Npb24gaW4gYmFja3RpY2tzLCBzb21ldGltZXMgYXMgYSBmZW5jZWQgYmxvY2sgd2l0aCBhIGxhbmd1YWdlIHRhZy4gKi9cbmV4cG9ydCBmdW5jdGlvbiBzYW5pdGl6ZUNyb24oYW5zd2VyOiBzdHJpbmcpOiBzdHJpbmcge1xuXHRjb25zdCBmZW5jZWQgPSBhbnN3ZXIudHJpbSgpLm1hdGNoKC9eYGBgW2EtekEtWjAtOS1dKlxcbihbXFxzXFxTXSo/KVxcbj9gYGAkLyk7XG5cdHJldHVybiAoZmVuY2VkID8gZmVuY2VkWzFdIDogYW5zd2VyKS5yZXBsYWNlKC9eYCt8YCskL2csICcnKS50cmltKCk7XG59XG5cbi8qKiBXaHkgYSBjcm9uIGNhbm5vdCBzY2hlZHVsZSB0ZXN0IHJ1bnM6IGl0IGlzIGludmFsaWQsIG9yIGl0IHRpY2tzIG1vcmUgdGhhbiBvbmNlIGFuIGhvdXIgd2hpbGUgZXZlcnkgcnVuIGFza3MgdGhlIG1vZGVscy4gKi9cbmV4cG9ydCBmdW5jdGlvbiBnZXRUZXN0U2NoZWR1bGVDcm9uRXJyb3IoY3Jvbjogc3RyaW5nKTogc3RyaW5nIHwgbnVsbCB7XG5cdHRyeSB7XG5cdFx0Y29uc3QgdGlja3MgPSBDcm9uRXhwcmVzc2lvblBhcnNlci5wYXJzZShjcm9uKTtcblx0XHRsZXQgcHJldmlvdXNUaWNrID0gdGlja3MubmV4dCgpLmdldFRpbWUoKTtcblx0XHRmb3IgKGxldCB0aWNrID0gMDsgdGljayA8IENIRUNLRURfVEVTVF9TQ0hFRFVMRV9USUNLUzsgdGljaysrKSB7XG5cdFx0XHRjb25zdCBuZXh0VGljayA9IHRpY2tzLm5leHQoKS5nZXRUaW1lKCk7XG5cdFx0XHRpZiAobmV4dFRpY2sgLSBwcmV2aW91c1RpY2sgPCBNSU5fVEVTVF9TQ0hFRFVMRV9JTlRFUlZBTF9NUykge1xuXHRcdFx0XHRyZXR1cm4gJ1NjaGVkdWxlIHRoZSB0ZXN0cyBhdCBtb3N0IG9uY2UgYW4gaG91ci4nO1xuXHRcdFx0fVxuXHRcdFx0cHJldmlvdXNUaWNrID0gbmV4dFRpY2s7XG5cdFx0fVxuXHRcdHJldHVybiBudWxsO1xuXHR9IGNhdGNoIHtcblx0XHRyZXR1cm4gYEludmFsaWQgY3JvbiBleHByZXNzaW9uOiAke2Nyb259YDtcblx0fVxufVxuIl0sImZpbGUiOiIvc3JjL3V0aWxzL2Nyb24udHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL2Nyb24udHMiLCIvc3JjL3V0aWxzL2Nyb24udHMiLFtdXQ==

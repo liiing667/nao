@@ -1,0 +1,12 @@
+export const Effect: any;
+export const Duration: any;
+export const Schedule: any;
+export const Fiber: any;
+export const FiberSet: any;
+export const Layer: any;
+export const ManagedRuntime: any;
+export const Context: any;
+export const Clock: any;
+export const Tracer: any;
+declare const _default: Record<string, any>;
+export default _default;

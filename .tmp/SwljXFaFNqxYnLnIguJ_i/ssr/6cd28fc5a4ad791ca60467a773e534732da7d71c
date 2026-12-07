@@ -1,0 +1,39 @@
+__vite_ssr_exportName__("getBundledPublicKey", () => { try { return getBundledPublicKey } catch {} });
+__vite_ssr_exportName__("__setBundledPublicKeyForTesting", () => { try { return __setBundledPublicKeyForTesting } catch {} });
+/* @license Enterprise */
+/**
+* Ed25519 public key matching the private key held by the nao license server
+* (https://github.com/getnao/licenses).
+*
+* The constant below is the source of truth in source control. Production
+* Docker images run `docker/lock-license-key.mjs` at build time, which
+* rewrites this file with a locked-down version that has no env override
+* branch — so `NAO_LICENSE_PUBLIC_KEY` cannot be used to forge a license
+* against a production image.
+*/
+const BUNDLED_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAaQkpvD/FV2XFKzJuIxF0zWTLDfLExVHnPHsFOLc8kTM=
+-----END PUBLIC KEY-----
+`;
+let testOverride = null;
+function getBundledPublicKey() {
+	if (testOverride) {
+		return testOverride;
+	};
+	const devOverride = process.env.NAO_LICENSE_PUBLIC_KEY?.trim();
+	if (devOverride) {
+		return devOverride;
+	};
+	return BUNDLED_PUBLIC_KEY_PEM;
+};
+/**
+* TEST ONLY — swap the bundled key for the duration of a test so a freshly
+* generated keypair can verify against it. Pass `null` to restore the default.
+*/
+function __setBundledPublicKeyForTesting(pem) {
+	testOverride = pem;
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7Ozs7OztBQVlBLE1BQU0seUJBQXlCOzs7O0FBSy9CLElBQUksZUFBOEI7QUFFM0IsU0FBUyxzQkFBOEI7Q0FDN0MsSUFBSSxjQUFjO0VBQ2pCLE9BQU87Q0FDUjtDQUVBLE1BQU0sY0FBYyxRQUFRLElBQUksd0JBQXdCLEtBQUs7Q0FDN0QsSUFBSSxhQUFhO0VBQ2hCLE9BQU87Q0FDUjtDQUVBLE9BQU87QUFDUjs7Ozs7QUFNTyxTQUFTLGdDQUFnQyxLQUEwQjtDQUN6RSxlQUFlO0FBQ2hCIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJsaWNlbnNlLXB1YmxpYy1rZXkudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyogQGxpY2Vuc2UgRW50ZXJwcmlzZSAqL1xuXG4vKipcbiAqIEVkMjU1MTkgcHVibGljIGtleSBtYXRjaGluZyB0aGUgcHJpdmF0ZSBrZXkgaGVsZCBieSB0aGUgbmFvIGxpY2Vuc2Ugc2VydmVyXG4gKiAoaHR0cHM6Ly9naXRodWIuY29tL2dldG5hby9saWNlbnNlcykuXG4gKlxuICogVGhlIGNvbnN0YW50IGJlbG93IGlzIHRoZSBzb3VyY2Ugb2YgdHJ1dGggaW4gc291cmNlIGNvbnRyb2wuIFByb2R1Y3Rpb25cbiAqIERvY2tlciBpbWFnZXMgcnVuIGBkb2NrZXIvbG9jay1saWNlbnNlLWtleS5tanNgIGF0IGJ1aWxkIHRpbWUsIHdoaWNoXG4gKiByZXdyaXRlcyB0aGlzIGZpbGUgd2l0aCBhIGxvY2tlZC1kb3duIHZlcnNpb24gdGhhdCBoYXMgbm8gZW52IG92ZXJyaWRlXG4gKiBicmFuY2gg4oCUIHNvIGBOQU9fTElDRU5TRV9QVUJMSUNfS0VZYCBjYW5ub3QgYmUgdXNlZCB0byBmb3JnZSBhIGxpY2Vuc2VcbiAqIGFnYWluc3QgYSBwcm9kdWN0aW9uIGltYWdlLlxuICovXG5jb25zdCBCVU5ETEVEX1BVQkxJQ19LRVlfUEVNID0gYC0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBYVFrcHZEL0ZWMlhGS3pKdUl4RjB6V1RMRGZMRXhWSG5QSHNGT0xjOGtUTT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuYDtcblxubGV0IHRlc3RPdmVycmlkZTogc3RyaW5nIHwgbnVsbCA9IG51bGw7XG5cbmV4cG9ydCBmdW5jdGlvbiBnZXRCdW5kbGVkUHVibGljS2V5KCk6IHN0cmluZyB7XG5cdGlmICh0ZXN0T3ZlcnJpZGUpIHtcblx0XHRyZXR1cm4gdGVzdE92ZXJyaWRlO1xuXHR9XG5cblx0Y29uc3QgZGV2T3ZlcnJpZGUgPSBwcm9jZXNzLmVudi5OQU9fTElDRU5TRV9QVUJMSUNfS0VZPy50cmltKCk7XG5cdGlmIChkZXZPdmVycmlkZSkge1xuXHRcdHJldHVybiBkZXZPdmVycmlkZTtcblx0fVxuXG5cdHJldHVybiBCVU5ETEVEX1BVQkxJQ19LRVlfUEVNO1xufVxuXG4vKipcbiAqIFRFU1QgT05MWSDigJQgc3dhcCB0aGUgYnVuZGxlZCBrZXkgZm9yIHRoZSBkdXJhdGlvbiBvZiBhIHRlc3Qgc28gYSBmcmVzaGx5XG4gKiBnZW5lcmF0ZWQga2V5cGFpciBjYW4gdmVyaWZ5IGFnYWluc3QgaXQuIFBhc3MgYG51bGxgIHRvIHJlc3RvcmUgdGhlIGRlZmF1bHQuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBfX3NldEJ1bmRsZWRQdWJsaWNLZXlGb3JUZXN0aW5nKHBlbTogc3RyaW5nIHwgbnVsbCk6IHZvaWQge1xuXHR0ZXN0T3ZlcnJpZGUgPSBwZW07XG59XG4iXSwiZmlsZSI6Ii9zcmMvc2VydmljZXMvbGljZW5zZS1wdWJsaWMta2V5LnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL2xpY2Vuc2UtcHVibGljLWtleS50cyIsIi9zcmMvc2VydmljZXMvbGljZW5zZS1wdWJsaWMta2V5LnRzIixbXV0=

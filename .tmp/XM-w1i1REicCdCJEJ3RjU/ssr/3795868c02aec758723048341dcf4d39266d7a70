@@ -1,0 +1,61 @@
+__vite_ssr_exportName__("createInMemoryDb", () => { try { return createInMemoryDb } catch {} });
+__vite_ssr_exportName__("createInMemoryDbWithInlineTransactions", () => { try { return createInMemoryDbWithInlineTransactions } catch {} });
+__vite_ssr_exportName__("getTemporaryFileDb", () => { try { return getTemporaryFileDb } catch {} });
+__vite_ssr_exportName__("removeTemporaryFileDb", () => { try { return removeTemporaryFileDb } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:fs", {"importedNames":["mkdtempSync","rmSync"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:os", {"importedNames":["tmpdir"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("node:path", {"importedNames":["join"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/better-sqlite3/lib/index.js", {"importedNames":["default"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/node_modules/drizzle-orm/better-sqlite3/index.js", {"importedNames":["drizzle"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/vitest/dist/index.js", {"importedNames":["inject"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/src/db/sqlite-schema.ts");
+
+
+
+
+
+
+
+/** Every test file gets its own instance because the module registry is reset per file. */
+const createInMemoryDb = () => openDatabase(":memory:");
+/** better-sqlite3 transactions cannot await, so async transaction callbacks run directly on the database. */
+const createInMemoryDbWithInlineTransactions = () => {
+	const database = createInMemoryDb();
+	return Object.assign(database, { transaction: (run) => run(database) });
+};
+let temporaryFileDb;
+/** The test file's own database file, for code that opens a connection from `dbConfig.dbUrl` instead of `db`. */
+function getTemporaryFileDb() {
+	if (!temporaryFileDb) {
+		const path = (0,__vite_ssr_import_2__.join)((0,__vite_ssr_import_0__.mkdtempSync)((0,__vite_ssr_import_2__.join)((0,__vite_ssr_import_1__.tmpdir)(), "nao-test-db-")), "app.sqlite");
+		temporaryFileDb = {
+			path,
+			db: openDatabase(path)
+		};
+	};
+	return temporaryFileDb;
+};
+function removeTemporaryFileDb() {
+	if (!temporaryFileDb) {
+		return;
+	};
+	temporaryFileDb.db.$client.close();
+	(0,__vite_ssr_import_0__.rmSync)((0,__vite_ssr_import_2__.join)(temporaryFileDb.path, ".."), {
+		recursive: true,
+		force: true
+	});
+	temporaryFileDb = undefined;
+};
+function openDatabase(filename) {
+	const sqlite = new __vite_ssr_import_3__.default(filename);
+	for (const statement of (0,__vite_ssr_import_5__.inject)("sqliteSchemaStatements")) {
+		sqlite.exec(statement);
+	};
+	sqlite.exec(`INSERT INTO cloud_billing_policy (id) VALUES ('default')`);
+	sqlite.pragma("foreign_keys = ON");
+	return (0,__vite_ssr_import_4__.drizzle)(sqlite, { schema: __vite_ssr_import_6__ });
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7OztBQUFBO0FBQ0E7QUFDQTtBQUVBO0FBQ0E7QUFDQTtBQUVBOzs7Ozs7Ozs7QUFHTyxNQUFNLHlCQUF5QixhQUFhLFVBQVU7O0FBR3RELE1BQU0sK0NBQStDO0NBQzNELE1BQU0sV0FBVyxpQkFBaUI7Q0FDbEMsT0FBTyxPQUFPLE9BQU8sVUFBVSxFQUM5QixjQUFjLFFBQW1ELElBQUksUUFBUSxFQUM5RSxDQUFDO0FBQ0Y7QUFFQSxJQUFJOztBQUdHLFNBQVMscUJBQXFCO0NBQ3BDLElBQUksQ0FBQyxpQkFBaUI7RUFDckIsTUFBTSxPQUFPLCtCQUFLLHNDQUFZLCtCQUFLLGtDQUFPLEVBQUcsY0FBYyxDQUFDLEdBQUcsWUFBWTtFQUMzRSxrQkFBa0I7R0FBRTtHQUFNLElBQUksYUFBYSxJQUFJO0VBQUU7Q0FDbEQ7Q0FDQSxPQUFPO0FBQ1I7QUFFTyxTQUFTLHdCQUE4QjtDQUM3QyxJQUFJLENBQUMsaUJBQWlCO0VBQ3JCO0NBQ0Q7Q0FDQSxnQkFBZ0IsR0FBRyxRQUFRLE1BQU07Q0FDakMsaUNBQU8sK0JBQUssZ0JBQWdCLE1BQU0sSUFBSSxHQUFHO0VBQUUsV0FBVztFQUFNLE9BQU87Q0FBSyxDQUFDO0NBQ3pFLGtCQUFrQjtBQUNuQjtBQUVBLFNBQVMsYUFBYSxVQUFrQjtDQUN2QyxNQUFNLFNBQVMsSUFBSSw4QkFBUyxRQUFRO0NBQ3BDLEtBQUssTUFBTSxhQUFhLGlDQUFPLHdCQUF3QixHQUFHO0VBQ3pELE9BQU8sS0FBSyxTQUFTO0NBQ3RCO0NBQ0EsT0FBTyxLQUFLLDBEQUEwRDtDQUN0RSxPQUFPLE9BQU8sbUJBQW1CO0NBRWpDLE9BQU8sa0NBQVEsUUFBUSxFQUFFLFFBQVEsc0JBQWEsQ0FBQztBQUNoRCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiaW4tbWVtb3J5LWRiLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IG1rZHRlbXBTeW5jLCBybVN5bmMgfSBmcm9tICdub2RlOmZzJztcbmltcG9ydCB7IHRtcGRpciB9IGZyb20gJ25vZGU6b3MnO1xuaW1wb3J0IHsgam9pbiB9IGZyb20gJ25vZGU6cGF0aCc7XG5cbmltcG9ydCBEYXRhYmFzZSBmcm9tICdiZXR0ZXItc3FsaXRlMyc7XG5pbXBvcnQgeyBkcml6emxlIH0gZnJvbSAnZHJpenpsZS1vcm0vYmV0dGVyLXNxbGl0ZTMnO1xuaW1wb3J0IHsgaW5qZWN0IH0gZnJvbSAndml0ZXN0JztcblxuaW1wb3J0ICogYXMgc3FsaXRlU2NoZW1hIGZyb20gJy4uLy4uL3NyYy9kYi9zcWxpdGUtc2NoZW1hJztcblxuLyoqIEV2ZXJ5IHRlc3QgZmlsZSBnZXRzIGl0cyBvd24gaW5zdGFuY2UgYmVjYXVzZSB0aGUgbW9kdWxlIHJlZ2lzdHJ5IGlzIHJlc2V0IHBlciBmaWxlLiAqL1xuZXhwb3J0IGNvbnN0IGNyZWF0ZUluTWVtb3J5RGIgPSAoKSA9PiBvcGVuRGF0YWJhc2UoJzptZW1vcnk6Jyk7XG5cbi8qKiBiZXR0ZXItc3FsaXRlMyB0cmFuc2FjdGlvbnMgY2Fubm90IGF3YWl0LCBzbyBhc3luYyB0cmFuc2FjdGlvbiBjYWxsYmFja3MgcnVuIGRpcmVjdGx5IG9uIHRoZSBkYXRhYmFzZS4gKi9cbmV4cG9ydCBjb25zdCBjcmVhdGVJbk1lbW9yeURiV2l0aElubGluZVRyYW5zYWN0aW9ucyA9ICgpID0+IHtcblx0Y29uc3QgZGF0YWJhc2UgPSBjcmVhdGVJbk1lbW9yeURiKCk7XG5cdHJldHVybiBPYmplY3QuYXNzaWduKGRhdGFiYXNlLCB7XG5cdFx0dHJhbnNhY3Rpb246IChydW46ICh0eDogdHlwZW9mIGRhdGFiYXNlKSA9PiBQcm9taXNlPHVua25vd24+KSA9PiBydW4oZGF0YWJhc2UpLFxuXHR9KTtcbn07XG5cbmxldCB0ZW1wb3JhcnlGaWxlRGI6IHsgcGF0aDogc3RyaW5nOyBkYjogUmV0dXJuVHlwZTx0eXBlb2Ygb3BlbkRhdGFiYXNlPiB9IHwgdW5kZWZpbmVkO1xuXG4vKiogVGhlIHRlc3QgZmlsZSdzIG93biBkYXRhYmFzZSBmaWxlLCBmb3IgY29kZSB0aGF0IG9wZW5zIGEgY29ubmVjdGlvbiBmcm9tIGBkYkNvbmZpZy5kYlVybGAgaW5zdGVhZCBvZiBgZGJgLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGdldFRlbXBvcmFyeUZpbGVEYigpIHtcblx0aWYgKCF0ZW1wb3JhcnlGaWxlRGIpIHtcblx0XHRjb25zdCBwYXRoID0gam9pbihta2R0ZW1wU3luYyhqb2luKHRtcGRpcigpLCAnbmFvLXRlc3QtZGItJykpLCAnYXBwLnNxbGl0ZScpO1xuXHRcdHRlbXBvcmFyeUZpbGVEYiA9IHsgcGF0aCwgZGI6IG9wZW5EYXRhYmFzZShwYXRoKSB9O1xuXHR9XG5cdHJldHVybiB0ZW1wb3JhcnlGaWxlRGI7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiByZW1vdmVUZW1wb3JhcnlGaWxlRGIoKTogdm9pZCB7XG5cdGlmICghdGVtcG9yYXJ5RmlsZURiKSB7XG5cdFx0cmV0dXJuO1xuXHR9XG5cdHRlbXBvcmFyeUZpbGVEYi5kYi4kY2xpZW50LmNsb3NlKCk7XG5cdHJtU3luYyhqb2luKHRlbXBvcmFyeUZpbGVEYi5wYXRoLCAnLi4nKSwgeyByZWN1cnNpdmU6IHRydWUsIGZvcmNlOiB0cnVlIH0pO1xuXHR0ZW1wb3JhcnlGaWxlRGIgPSB1bmRlZmluZWQ7XG59XG5cbmZ1bmN0aW9uIG9wZW5EYXRhYmFzZShmaWxlbmFtZTogc3RyaW5nKSB7XG5cdGNvbnN0IHNxbGl0ZSA9IG5ldyBEYXRhYmFzZShmaWxlbmFtZSk7XG5cdGZvciAoY29uc3Qgc3RhdGVtZW50IG9mIGluamVjdCgnc3FsaXRlU2NoZW1hU3RhdGVtZW50cycpKSB7XG5cdFx0c3FsaXRlLmV4ZWMoc3RhdGVtZW50KTtcblx0fVxuXHRzcWxpdGUuZXhlYyhgSU5TRVJUIElOVE8gY2xvdWRfYmlsbGluZ19wb2xpY3kgKGlkKSBWQUxVRVMgKCdkZWZhdWx0JylgKTtcblx0c3FsaXRlLnByYWdtYSgnZm9yZWlnbl9rZXlzID0gT04nKTtcblxuXHRyZXR1cm4gZHJpenpsZShzcWxpdGUsIHsgc2NoZW1hOiBzcWxpdGVTY2hlbWEgfSk7XG59XG4iXSwiZmlsZSI6Ii90ZXN0cy9oZWxwZXJzL2luLW1lbW9yeS1kYi50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvdGVzdHMvaGVscGVycy9pbi1tZW1vcnktZGIudHMiLCIvdGVzdHMvaGVscGVycy9pbi1tZW1vcnktZGIudHMiLFtdXQ==

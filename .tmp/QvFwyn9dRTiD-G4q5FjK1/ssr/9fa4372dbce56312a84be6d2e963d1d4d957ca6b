@@ -1,0 +1,36 @@
+__vite_ssr_exportName__("TESTS_FOLDER", () => { try { return TESTS_FOLDER } catch {} });
+__vite_ssr_exportName__("TEST_OUTPUTS_FOLDER", () => { try { return TEST_OUTPUTS_FOLDER } catch {} });
+__vite_ssr_exportName__("toTestPath", () => { try { return toTestPath } catch {} });
+__vite_ssr_exportName__("isTestFilePath", () => { try { return isTestFilePath } catch {} });
+__vite_ssr_exportName__("isTestFileName", () => { try { return isTestFileName } catch {} });
+__vite_ssr_exportName__("toExplorerTestPath", () => { try { return toExplorerTestPath } catch {} });
+__vite_ssr_exportName__("fromExplorerTestPath", () => { try { return fromExplorerTestPath } catch {} });
+const TESTS_FOLDER = "tests";
+const TEST_OUTPUTS_FOLDER = "outputs";
+const TEST_FILE_NAME_PATTERN = /\.ya?ml$/;
+/**
+* The path of a test relative to the tests folder, or null when the project path is not a file `nao test` discovers:
+* a YAML file in the tests folder, outside its outputs folders.
+*/
+function toTestPath(projectPath) {
+	const [folder, ...segments] = projectPath.replaceAll("\\", "/").replace(/^\/+/, "").split("/");
+	const fileName = segments.at(-1);
+	const isTestFile = folder === TESTS_FOLDER && fileName !== undefined && isTestFileName(fileName) && !segments.slice(0, -1).includes(TEST_OUTPUTS_FOLDER) && !segments.includes("..");
+	return isTestFile ? segments.join("/") : null;
+};
+function isTestFilePath(projectPath) {
+	return toTestPath(projectPath) !== null;
+};
+function isTestFileName(fileName) {
+	return TEST_FILE_NAME_PATTERN.test(fileName);
+};
+function toExplorerTestPath(testPath) {
+	return `/${TESTS_FOLDER}/${testPath}`;
+};
+function fromExplorerTestPath(explorerPath) {
+	return explorerPath.replace(new RegExp(`^/?${TESTS_FOLDER}/`), "");
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7OztBQUFPLE1BQU0sZUFBZTtBQUNyQixNQUFNLHNCQUFzQjtBQUVuQyxNQUFNLHlCQUF5Qjs7Ozs7QUFNeEIsU0FBUyxXQUFXLGFBQW9DO0NBQzlELE1BQU0sQ0FBQyxRQUFRLEdBQUcsWUFBWSxZQUFZLFdBQVcsTUFBTSxHQUFHLENBQUMsQ0FBQyxRQUFRLFFBQVEsRUFBRSxDQUFDLENBQUMsTUFBTSxHQUFHO0NBQzdGLE1BQU0sV0FBVyxTQUFTLEdBQUcsQ0FBQyxDQUFDO0NBQy9CLE1BQU0sYUFDTCxXQUFXLGdCQUNYLGFBQWEsYUFDYixlQUFlLFFBQVEsS0FDdkIsQ0FBQyxTQUFTLE1BQU0sR0FBRyxDQUFDLENBQUMsQ0FBQyxDQUFDLFNBQVMsbUJBQW1CLEtBQ25ELENBQUMsU0FBUyxTQUFTLElBQUk7Q0FDeEIsT0FBTyxhQUFhLFNBQVMsS0FBSyxHQUFHLElBQUk7QUFDMUM7QUFFTyxTQUFTLGVBQWUsYUFBOEI7Q0FDNUQsT0FBTyxXQUFXLFdBQVcsTUFBTTtBQUNwQztBQUVPLFNBQVMsZUFBZSxVQUEyQjtDQUN6RCxPQUFPLHVCQUF1QixLQUFLLFFBQVE7QUFDNUM7QUFFTyxTQUFTLG1CQUFtQixVQUEwQjtDQUM1RCxPQUFPLElBQUksYUFBYSxHQUFHO0FBQzVCO0FBRU8sU0FBUyxxQkFBcUIsY0FBOEI7Q0FDbEUsT0FBTyxhQUFhLFFBQVEsSUFBSSxPQUFPLE1BQU0sYUFBYSxFQUFFLEdBQUcsRUFBRTtBQUNsRSIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsidGVzdC1wYXRocy50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJleHBvcnQgY29uc3QgVEVTVFNfRk9MREVSID0gJ3Rlc3RzJztcbmV4cG9ydCBjb25zdCBURVNUX09VVFBVVFNfRk9MREVSID0gJ291dHB1dHMnO1xuXG5jb25zdCBURVNUX0ZJTEVfTkFNRV9QQVRURVJOID0gL1xcLnlhP21sJC87XG5cbi8qKlxuICogVGhlIHBhdGggb2YgYSB0ZXN0IHJlbGF0aXZlIHRvIHRoZSB0ZXN0cyBmb2xkZXIsIG9yIG51bGwgd2hlbiB0aGUgcHJvamVjdCBwYXRoIGlzIG5vdCBhIGZpbGUgYG5hbyB0ZXN0YCBkaXNjb3ZlcnM6XG4gKiBhIFlBTUwgZmlsZSBpbiB0aGUgdGVzdHMgZm9sZGVyLCBvdXRzaWRlIGl0cyBvdXRwdXRzIGZvbGRlcnMuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiB0b1Rlc3RQYXRoKHByb2plY3RQYXRoOiBzdHJpbmcpOiBzdHJpbmcgfCBudWxsIHtcblx0Y29uc3QgW2ZvbGRlciwgLi4uc2VnbWVudHNdID0gcHJvamVjdFBhdGgucmVwbGFjZUFsbCgnXFxcXCcsICcvJykucmVwbGFjZSgvXlxcLysvLCAnJykuc3BsaXQoJy8nKTtcblx0Y29uc3QgZmlsZU5hbWUgPSBzZWdtZW50cy5hdCgtMSk7XG5cdGNvbnN0IGlzVGVzdEZpbGUgPVxuXHRcdGZvbGRlciA9PT0gVEVTVFNfRk9MREVSICYmXG5cdFx0ZmlsZU5hbWUgIT09IHVuZGVmaW5lZCAmJlxuXHRcdGlzVGVzdEZpbGVOYW1lKGZpbGVOYW1lKSAmJlxuXHRcdCFzZWdtZW50cy5zbGljZSgwLCAtMSkuaW5jbHVkZXMoVEVTVF9PVVRQVVRTX0ZPTERFUikgJiZcblx0XHQhc2VnbWVudHMuaW5jbHVkZXMoJy4uJyk7XG5cdHJldHVybiBpc1Rlc3RGaWxlID8gc2VnbWVudHMuam9pbignLycpIDogbnVsbDtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIGlzVGVzdEZpbGVQYXRoKHByb2plY3RQYXRoOiBzdHJpbmcpOiBib29sZWFuIHtcblx0cmV0dXJuIHRvVGVzdFBhdGgocHJvamVjdFBhdGgpICE9PSBudWxsO1xufVxuXG5leHBvcnQgZnVuY3Rpb24gaXNUZXN0RmlsZU5hbWUoZmlsZU5hbWU6IHN0cmluZyk6IGJvb2xlYW4ge1xuXHRyZXR1cm4gVEVTVF9GSUxFX05BTUVfUEFUVEVSTi50ZXN0KGZpbGVOYW1lKTtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIHRvRXhwbG9yZXJUZXN0UGF0aCh0ZXN0UGF0aDogc3RyaW5nKTogc3RyaW5nIHtcblx0cmV0dXJuIGAvJHtURVNUU19GT0xERVJ9LyR7dGVzdFBhdGh9YDtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIGZyb21FeHBsb3JlclRlc3RQYXRoKGV4cGxvcmVyUGF0aDogc3RyaW5nKTogc3RyaW5nIHtcblx0cmV0dXJuIGV4cGxvcmVyUGF0aC5yZXBsYWNlKG5ldyBSZWdFeHAoYF4vPyR7VEVTVFNfRk9MREVSfS9gKSwgJycpO1xufVxuIl0sImZpbGUiOiIvQGZzL2hvbWUvbGlpaW5nL2ZlZWRiYWNrL3VpZDY5MDc5L2FwcHMvc2hhcmVkL3NyYy90ZXN0LXBhdGhzLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvdGVzdC1wYXRocy50cyIsIi9AZnMvaG9tZS9saWlpbmcvZmVlZGJhY2svdWlkNjkwNzkvYXBwcy9zaGFyZWQvc3JjL3Rlc3QtcGF0aHMudHMiLFtdXQ==

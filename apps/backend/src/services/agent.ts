@@ -121,6 +121,7 @@ import { assertProjectCloudBillingAccess, assertProjectUserHasSeat } from './clo
 import { compactionService, RunCompaction } from './compaction';
 import { assertManagedAiCreditsAvailable } from './credit-wallet.service';
 import { canDrawBoards } from './dbt-charts.service';
+import { pinMessageCitations } from './citation-pin.service';
 import { mcpService } from './mcp';
 import { memoryService } from './memory';
 import { hasNaoInternalMcpTools } from './nao-internal-mcp';
@@ -820,7 +821,8 @@ export class AgentManager {
 				try {
 					const stopReason = e.isAborted ? 'interrupted' : e.finishReason;
 					const tokenUsage = await this._getTotalUsage(result);
-					const [settledMessage] = await settleToolParts([e.responseMessage]);
+					const [settledToolMessage] = await settleToolParts([e.responseMessage]);
+					const settledMessage = await pinMessageCitations(this.chat.id, settledToolMessage);
 					if (opts.tracking) {
 						this._trackMessageSent(opts.tracking, settledMessage, stopReason, error);
 					}

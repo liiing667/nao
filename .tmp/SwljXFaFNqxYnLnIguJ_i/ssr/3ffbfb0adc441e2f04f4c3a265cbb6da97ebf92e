@@ -1,0 +1,47 @@
+__vite_ssr_exportName__("LICENSE_FEATURES", () => { try { return LICENSE_FEATURES } catch {} });
+__vite_ssr_exportName__("LICENSE_ALL_FEATURES", () => { try { return LICENSE_ALL_FEATURES } catch {} });
+__vite_ssr_exportName__("LICENSE_STATUSES", () => { try { return LICENSE_STATUSES } catch {} });
+/* @license Enterprise */
+/**
+* Feature flags that can be declared inside a signed NAO_LICENSE payload.
+* Keep the identifiers short, stable and lowercase — they are part of the
+* license wire format and cannot change without re-issuing every license.
+*/
+const LICENSE_FEATURES = {
+	excludeColumns: "exclude-columns",
+	rowLevelSecurity: "row-level-security",
+	sso: "sso",
+	whiteLabel: "white-label",
+	userBudget: "user-budget",
+	userGroups: "user-groups",
+	multiProject: "multi-project",
+	conversationFeedback: "conversation-feedback"
+};
+/**
+* Wildcard entitlement. A license whose `features` claim contains `"*"` is
+* granted every entry of `LICENSE_FEATURES`, including features added after
+* the license was issued — the wildcard is expanded against the running
+* build's feature list at verification time, not when the license is signed.
+*/
+const LICENSE_ALL_FEATURES = "*";
+/**
+* Result states surfaced by `license.getStatus`. Shared across backend and
+* frontend so the status-derived UI stays in sync with what the verifier can
+* emit.
+*
+* - `active`      — signed & within expiry, EE features enabled.
+* - `expired`     — signature valid but expiry is in the past.
+* - `invalid`     — NAO_LICENSE is set but verification failed (bad signature,
+*                   malformed token, key mismatch, etc).
+* - `unlicensed`  — NAO_LICENSE is not configured; running in OSS mode.
+*/
+const LICENSE_STATUSES = [
+	"active",
+	"expired",
+	"invalid",
+	"unlicensed"
+];
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7O0FBT08sTUFBTSxtQkFBbUI7Q0FDL0IsZ0JBQWdCO0NBQ2hCLGtCQUFrQjtDQUNsQixLQUFLO0NBQ0wsWUFBWTtDQUNaLFlBQVk7Q0FDWixZQUFZO0NBQ1osY0FBYztDQUNkLHNCQUFzQjtBQUN2Qjs7Ozs7OztBQVVPLE1BQU0sdUJBQXVCOzs7Ozs7Ozs7Ozs7QUFhN0IsTUFBTSxtQkFBbUI7Q0FBQztDQUFVO0NBQVc7Q0FBVztBQUFZIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJsaWNlbnNlLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qIEBsaWNlbnNlIEVudGVycHJpc2UgKi9cblxuLyoqXG4gKiBGZWF0dXJlIGZsYWdzIHRoYXQgY2FuIGJlIGRlY2xhcmVkIGluc2lkZSBhIHNpZ25lZCBOQU9fTElDRU5TRSBwYXlsb2FkLlxuICogS2VlcCB0aGUgaWRlbnRpZmllcnMgc2hvcnQsIHN0YWJsZSBhbmQgbG93ZXJjYXNlIOKAlCB0aGV5IGFyZSBwYXJ0IG9mIHRoZVxuICogbGljZW5zZSB3aXJlIGZvcm1hdCBhbmQgY2Fubm90IGNoYW5nZSB3aXRob3V0IHJlLWlzc3VpbmcgZXZlcnkgbGljZW5zZS5cbiAqL1xuZXhwb3J0IGNvbnN0IExJQ0VOU0VfRkVBVFVSRVMgPSB7XG5cdGV4Y2x1ZGVDb2x1bW5zOiAnZXhjbHVkZS1jb2x1bW5zJyxcblx0cm93TGV2ZWxTZWN1cml0eTogJ3Jvdy1sZXZlbC1zZWN1cml0eScsXG5cdHNzbzogJ3NzbycsXG5cdHdoaXRlTGFiZWw6ICd3aGl0ZS1sYWJlbCcsXG5cdHVzZXJCdWRnZXQ6ICd1c2VyLWJ1ZGdldCcsXG5cdHVzZXJHcm91cHM6ICd1c2VyLWdyb3VwcycsXG5cdG11bHRpUHJvamVjdDogJ211bHRpLXByb2plY3QnLFxuXHRjb252ZXJzYXRpb25GZWVkYmFjazogJ2NvbnZlcnNhdGlvbi1mZWVkYmFjaycsXG59IGFzIGNvbnN0O1xuXG5leHBvcnQgdHlwZSBMaWNlbnNlRmVhdHVyZSA9ICh0eXBlb2YgTElDRU5TRV9GRUFUVVJFUylba2V5b2YgdHlwZW9mIExJQ0VOU0VfRkVBVFVSRVNdO1xuXG4vKipcbiAqIFdpbGRjYXJkIGVudGl0bGVtZW50LiBBIGxpY2Vuc2Ugd2hvc2UgYGZlYXR1cmVzYCBjbGFpbSBjb250YWlucyBgXCIqXCJgIGlzXG4gKiBncmFudGVkIGV2ZXJ5IGVudHJ5IG9mIGBMSUNFTlNFX0ZFQVRVUkVTYCwgaW5jbHVkaW5nIGZlYXR1cmVzIGFkZGVkIGFmdGVyXG4gKiB0aGUgbGljZW5zZSB3YXMgaXNzdWVkIOKAlCB0aGUgd2lsZGNhcmQgaXMgZXhwYW5kZWQgYWdhaW5zdCB0aGUgcnVubmluZ1xuICogYnVpbGQncyBmZWF0dXJlIGxpc3QgYXQgdmVyaWZpY2F0aW9uIHRpbWUsIG5vdCB3aGVuIHRoZSBsaWNlbnNlIGlzIHNpZ25lZC5cbiAqL1xuZXhwb3J0IGNvbnN0IExJQ0VOU0VfQUxMX0ZFQVRVUkVTID0gJyonO1xuXG4vKipcbiAqIFJlc3VsdCBzdGF0ZXMgc3VyZmFjZWQgYnkgYGxpY2Vuc2UuZ2V0U3RhdHVzYC4gU2hhcmVkIGFjcm9zcyBiYWNrZW5kIGFuZFxuICogZnJvbnRlbmQgc28gdGhlIHN0YXR1cy1kZXJpdmVkIFVJIHN0YXlzIGluIHN5bmMgd2l0aCB3aGF0IHRoZSB2ZXJpZmllciBjYW5cbiAqIGVtaXQuXG4gKlxuICogLSBgYWN0aXZlYCAgICAgIOKAlCBzaWduZWQgJiB3aXRoaW4gZXhwaXJ5LCBFRSBmZWF0dXJlcyBlbmFibGVkLlxuICogLSBgZXhwaXJlZGAgICAgIOKAlCBzaWduYXR1cmUgdmFsaWQgYnV0IGV4cGlyeSBpcyBpbiB0aGUgcGFzdC5cbiAqIC0gYGludmFsaWRgICAgICDigJQgTkFPX0xJQ0VOU0UgaXMgc2V0IGJ1dCB2ZXJpZmljYXRpb24gZmFpbGVkIChiYWQgc2lnbmF0dXJlLFxuICogICAgICAgICAgICAgICAgICAgbWFsZm9ybWVkIHRva2VuLCBrZXkgbWlzbWF0Y2gsIGV0YykuXG4gKiAtIGB1bmxpY2Vuc2VkYCAg4oCUIE5BT19MSUNFTlNFIGlzIG5vdCBjb25maWd1cmVkOyBydW5uaW5nIGluIE9TUyBtb2RlLlxuICovXG5leHBvcnQgY29uc3QgTElDRU5TRV9TVEFUVVNFUyA9IFsnYWN0aXZlJywgJ2V4cGlyZWQnLCAnaW52YWxpZCcsICd1bmxpY2Vuc2VkJ10gYXMgY29uc3Q7XG5leHBvcnQgdHlwZSBMaWNlbnNlU3RhdHVzID0gKHR5cGVvZiBMSUNFTlNFX1NUQVRVU0VTKVtudW1iZXJdO1xuXG4vKiogVGhlIG9yZ2FuaXphdGlvbiBvciBwcm9qZWN0IGEgZmVhdHVyZSBjaGVjayBydW5zIGZvciwgc28gYSBjbG91ZCBvcmdhbml6YXRpb24ncyBFbnRlcnByaXNlIGdyYW50IGFwcGxpZXMuICovXG5leHBvcnQgdHlwZSBMaWNlbnNlU2NvcGUgPSB7IG9yZ0lkOiBzdHJpbmcgfSB8IHsgcHJvamVjdElkOiBzdHJpbmcgfTtcblxuZXhwb3J0IGludGVyZmFjZSBOYW9MaWNlbnNlIHtcblx0c3Vic2NyaXB0aW9uSWQ6IHN0cmluZztcblx0Y29tcGFueU5hbWU6IHN0cmluZztcblx0LyoqIFNldCBvbiBsaWNlbnNlcyBpc3N1ZWQgZm9yIGEgc2luZ2xlIG5hbyBDbG91ZCBvcmdhbml6YXRpb247IHRoZXkgbmV2ZXIgbGljZW5zZSBhIHdob2xlIGluc3RhbmNlLiAqL1xuXHRvcmdJZDogc3RyaW5nIHwgbnVsbDtcblx0aXNPZmZsaW5lOiBib29sZWFuO1xuXHRleHBpcmVzQXQ6IERhdGU7XG5cdGlzc3VlZEF0OiBEYXRlO1xuXHRmZWF0dXJlczogTGljZW5zZUZlYXR1cmVbXTtcbn1cbiJdLCJmaWxlIjoiL3NyYy90eXBlcy9saWNlbnNlLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3R5cGVzL2xpY2Vuc2UudHMiLCIvc3JjL3R5cGVzL2xpY2Vuc2UudHMiLFtdXQ==

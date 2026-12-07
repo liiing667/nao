@@ -1,0 +1,35 @@
+__vite_ssr_exportName__("entriesInVirtualDirectory", () => { try { return entriesInVirtualDirectory } catch {} });
+/** Files directly under `directory`, plus one entry per sub-folder implied by deeper paths. */
+function entriesInVirtualDirectory(files, directory, toVirtualPath) {
+	const prefix = directory === "" ? "" : `${directory}/`;
+	const subfolders = new Map();
+	const entries = [];
+	for (const file of files) {
+		if (!file.path.startsWith(prefix)) {
+			continue;
+		};
+		const rest = file.path.slice(prefix.length);
+		const [head, ...deeper] = rest.split("/");
+		if (deeper.length === 0) {
+			entries.push({
+				path: toVirtualPath(file.path),
+				name: head,
+				type: "file",
+				size: String(Buffer.byteLength(file.content, "utf8"))
+			});
+		} else {
+			subfolders.set(head, (subfolders.get(head) ?? 0) + 1);
+		}
+	};
+	const folderEntries = [...subfolders.entries()].map(([name, itemCount]) => ({
+		path: toVirtualPath(`${prefix}${name}`),
+		name,
+		type: "directory",
+		itemCount
+	}));
+	return [...folderEntries, ...entries];
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFRTyxTQUFTLDBCQUNmLE9BQ0EsV0FDQSxlQUNlO0NBQ2YsTUFBTSxTQUFTLGNBQWMsS0FBSyxLQUFLLEdBQUcsVUFBVTtDQUNwRCxNQUFNLGFBQWEsSUFBSSxJQUFvQjtDQUMzQyxNQUFNLFVBQXdCLENBQUM7Q0FFL0IsS0FBSyxNQUFNLFFBQVEsT0FBTztFQUN6QixJQUFJLENBQUMsS0FBSyxLQUFLLFdBQVcsTUFBTSxHQUFHO0dBQ2xDO0VBQ0Q7RUFDQSxNQUFNLE9BQU8sS0FBSyxLQUFLLE1BQU0sT0FBTyxNQUFNO0VBQzFDLE1BQU0sQ0FBQyxNQUFNLEdBQUcsVUFBVSxLQUFLLE1BQU0sR0FBRztFQUN4QyxJQUFJLE9BQU8sV0FBVyxHQUFHO0dBQ3hCLFFBQVEsS0FBSztJQUNaLE1BQU0sY0FBYyxLQUFLLElBQUk7SUFDN0IsTUFBTTtJQUNOLE1BQU07SUFDTixNQUFNLE9BQU8sT0FBTyxXQUFXLEtBQUssU0FBUyxNQUFNLENBQUM7R0FDckQsQ0FBQztFQUNGLE9BQU87R0FDTixXQUFXLElBQUksT0FBTyxXQUFXLElBQUksSUFBSSxLQUFLLEtBQUssQ0FBQztFQUNyRDtDQUNEO0NBRUEsTUFBTSxnQkFBZ0IsQ0FBQyxHQUFHLFdBQVcsUUFBUSxDQUFDLENBQUMsQ0FBQyxLQUFLLENBQUMsTUFBTSxnQkFBZ0I7RUFDM0UsTUFBTSxjQUFjLEdBQUcsU0FBUyxNQUFNO0VBQ3RDO0VBQ0EsTUFBTTtFQUNOO0NBQ0QsRUFBRTtDQUNGLE9BQU8sQ0FBQyxHQUFHLGVBQWUsR0FBRyxPQUFPO0FBQ3JDIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJ2aXJ0dWFsLWRpcmVjdG9yeS50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgdHlwZSB7IGxpc3QgfSBmcm9tICdAbmFvL3NoYXJlZC90b29scyc7XG5cbmludGVyZmFjZSBWaXJ0dWFsRmlsZSB7XG5cdHBhdGg6IHN0cmluZztcblx0Y29udGVudDogc3RyaW5nO1xufVxuXG4vKiogRmlsZXMgZGlyZWN0bHkgdW5kZXIgYGRpcmVjdG9yeWAsIHBsdXMgb25lIGVudHJ5IHBlciBzdWItZm9sZGVyIGltcGxpZWQgYnkgZGVlcGVyIHBhdGhzLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGVudHJpZXNJblZpcnR1YWxEaXJlY3RvcnkoXG5cdGZpbGVzOiBWaXJ0dWFsRmlsZVtdLFxuXHRkaXJlY3Rvcnk6IHN0cmluZyxcblx0dG9WaXJ0dWFsUGF0aDogKGZpbGVQYXRoOiBzdHJpbmcpID0+IHN0cmluZyxcbik6IGxpc3QuRW50cnlbXSB7XG5cdGNvbnN0IHByZWZpeCA9IGRpcmVjdG9yeSA9PT0gJycgPyAnJyA6IGAke2RpcmVjdG9yeX0vYDtcblx0Y29uc3Qgc3ViZm9sZGVycyA9IG5ldyBNYXA8c3RyaW5nLCBudW1iZXI+KCk7XG5cdGNvbnN0IGVudHJpZXM6IGxpc3QuRW50cnlbXSA9IFtdO1xuXG5cdGZvciAoY29uc3QgZmlsZSBvZiBmaWxlcykge1xuXHRcdGlmICghZmlsZS5wYXRoLnN0YXJ0c1dpdGgocHJlZml4KSkge1xuXHRcdFx0Y29udGludWU7XG5cdFx0fVxuXHRcdGNvbnN0IHJlc3QgPSBmaWxlLnBhdGguc2xpY2UocHJlZml4Lmxlbmd0aCk7XG5cdFx0Y29uc3QgW2hlYWQsIC4uLmRlZXBlcl0gPSByZXN0LnNwbGl0KCcvJyk7XG5cdFx0aWYgKGRlZXBlci5sZW5ndGggPT09IDApIHtcblx0XHRcdGVudHJpZXMucHVzaCh7XG5cdFx0XHRcdHBhdGg6IHRvVmlydHVhbFBhdGgoZmlsZS5wYXRoKSxcblx0XHRcdFx0bmFtZTogaGVhZCxcblx0XHRcdFx0dHlwZTogJ2ZpbGUnLFxuXHRcdFx0XHRzaXplOiBTdHJpbmcoQnVmZmVyLmJ5dGVMZW5ndGgoZmlsZS5jb250ZW50LCAndXRmOCcpKSxcblx0XHRcdH0pO1xuXHRcdH0gZWxzZSB7XG5cdFx0XHRzdWJmb2xkZXJzLnNldChoZWFkLCAoc3ViZm9sZGVycy5nZXQoaGVhZCkgPz8gMCkgKyAxKTtcblx0XHR9XG5cdH1cblxuXHRjb25zdCBmb2xkZXJFbnRyaWVzID0gWy4uLnN1YmZvbGRlcnMuZW50cmllcygpXS5tYXAoKFtuYW1lLCBpdGVtQ291bnRdKSA9PiAoe1xuXHRcdHBhdGg6IHRvVmlydHVhbFBhdGgoYCR7cHJlZml4fSR7bmFtZX1gKSxcblx0XHRuYW1lLFxuXHRcdHR5cGU6ICdkaXJlY3RvcnknIGFzIGNvbnN0LFxuXHRcdGl0ZW1Db3VudCxcblx0fSkpO1xuXHRyZXR1cm4gWy4uLmZvbGRlckVudHJpZXMsIC4uLmVudHJpZXNdO1xufVxuIl0sImZpbGUiOiIvc3JjL3V0aWxzL3ZpcnR1YWwtZGlyZWN0b3J5LnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL3ZpcnR1YWwtZGlyZWN0b3J5LnRzIiwiL3NyYy91dGlscy92aXJ0dWFsLWRpcmVjdG9yeS50cyIsW11d

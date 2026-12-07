@@ -377,6 +377,11 @@ export function SystemPrompt({
 				<ListItem>
 					The Query ID is shown in the {queryToolLabel} tool output (e.g., Query ID: query_a1b2).
 				</ListItem>
+				<ListItem>
+					Each citation is automatically pinned to the exact query result that was current when you wrote the
+					answer — its SQL, rows and execution time. If that query is re-run later, the citation keeps showing
+					the original evidence; it never silently follows the newer result.
+				</ListItem>
 			</List>
 			<Title level={2}>Formatting Rules</Title>
 			<List>

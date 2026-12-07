@@ -1,0 +1,53 @@
+__vite_ssr_exportName__("SQL_QUERY_TAG_VARIABLES", () => { try { return SQL_QUERY_TAG_VARIABLES } catch {} });
+__vite_ssr_exportName__("SQL_QUERY_TAG_POSITIONS", () => { try { return SQL_QUERY_TAG_POSITIONS } catch {} });
+__vite_ssr_exportName__("DEFAULT_SQL_QUERY_TAG_POSITION", () => { try { return DEFAULT_SQL_QUERY_TAG_POSITION } catch {} });
+__vite_ssr_exportName__("DEFAULT_SQL_QUERY_TAG_TEMPLATE", () => { try { return DEFAULT_SQL_QUERY_TAG_TEMPLATE } catch {} });
+__vite_ssr_exportName__("SQL_QUERY_TAG_TEMPLATE_MAX_LENGTH", () => { try { return SQL_QUERY_TAG_TEMPLATE_MAX_LENGTH } catch {} });
+__vite_ssr_exportName__("renderSqlQueryTag", () => { try { return renderSqlQueryTag } catch {} });
+__vite_ssr_exportName__("formatSqlQueryTagComment", () => { try { return formatSqlQueryTagComment } catch {} });
+__vite_ssr_exportName__("findUnknownSqlQueryTagVariables", () => { try { return findUnknownSqlQueryTagVariables } catch {} });
+__vite_ssr_exportName__("isSqlQueryTagPosition", () => { try { return isSqlQueryTagPosition } catch {} });
+const SQL_QUERY_TAG_VARIABLES = {
+	user_id: "Id of the user the query runs for.",
+	user_email: "Email of that user.",
+	user_groups: "Names of the user groups of that user, separated by commas.",
+	project_id: "Id of the nao project.",
+	chat_id: "Id of the chat the query belongs to, empty outside of a chat.",
+	source: "Where the query comes from: web, slack, teams, automation, mcp, story, sqlEditor…",
+	database_id: "Name in nao_config.yaml of the database the query runs on."
+};
+const SQL_QUERY_TAG_POSITIONS = ["start", "end"];
+const DEFAULT_SQL_QUERY_TAG_POSITION = "start";
+const DEFAULT_SQL_QUERY_TAG_TEMPLATE = "nao: user_email={{ user_email }}, user_groups={{ user_groups }}, project_id={{ project_id }}, chat_id={{ chat_id }}, source={{ source }}";
+const SQL_QUERY_TAG_TEMPLATE_MAX_LENGTH = 1e3;
+const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
+const CONTROL_CHARACTERS = /\p{Cc}+/gu;
+const CONTROL_CHARACTERS_BUT_NEWLINE = /[^\P{Cc}\n]+/gu;
+/**
+* The text of the comment tagging a query. Values cannot span lines, and nothing in the text can close
+* the comment or open a nested one, so a value such as a group name never ends up running as SQL.
+*/
+function renderSqlQueryTag(template, variables) {
+	const text = template.replace(PLACEHOLDER_PATTERN, (placeholder, name) => {
+		return isSqlQueryTagVariable(name) ? variables[name].replace(CONTROL_CHARACTERS, " ") : placeholder;
+	});
+	return text.replace(CONTROL_CHARACTERS_BUT_NEWLINE, " ").replaceAll("*/", "* /").replaceAll("/*", "/ *").trim();
+};
+/** The space after the opening delimiter keeps the text from reading as a hint or as MySQL executable code. */
+function formatSqlQueryTagComment(text) {
+	return `/* ${text} */`;
+};
+function findUnknownSqlQueryTagVariables(template) {
+	const names = [...template.matchAll(PLACEHOLDER_PATTERN)].map((match) => match[1]);
+	return [...new Set(names.filter((name) => !isSqlQueryTagVariable(name)))];
+};
+function isSqlQueryTagPosition(value) {
+	return SQL_QUERY_TAG_POSITIONS.some((position) => position === value);
+};
+function isSqlQueryTagVariable(name) {
+	return Object.hasOwn(SQL_QUERY_TAG_VARIABLES, name);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7O0FBQU8sTUFBTSwwQkFBMEI7Q0FDdEMsU0FBUztDQUNULFlBQVk7Q0FDWixhQUFhO0NBQ2IsWUFBWTtDQUNaLFNBQVM7Q0FDVCxRQUFRO0NBQ1IsYUFBYTtBQUNkO0FBS08sTUFBTSwwQkFBMEIsQ0FBQyxTQUFTLEtBQUs7QUFHL0MsTUFBTSxpQ0FBc0Q7QUFDNUQsTUFBTSxpQ0FDWjtBQUNNLE1BQU0sb0NBQW9DO0FBT2pELE1BQU0sc0JBQXNCO0FBQzVCLE1BQU0scUJBQXFCO0FBQzNCLE1BQU0saUNBQWlDOzs7OztBQU1oQyxTQUFTLGtCQUFrQixVQUFrQixXQUF5QztDQUM1RixNQUFNLE9BQU8sU0FBUyxRQUFRLHNCQUFzQixhQUFhLFNBQWlCO0VBQ2pGLE9BQU8sc0JBQXNCLElBQUksSUFBSSxVQUFVLEtBQUssQ0FBQyxRQUFRLG9CQUFvQixHQUFHLElBQUk7Q0FDekYsQ0FBQztDQUNELE9BQU8sS0FBSyxRQUFRLGdDQUFnQyxHQUFHLENBQUMsQ0FBQyxXQUFXLE1BQU0sS0FBSyxDQUFDLENBQUMsV0FBVyxNQUFNLEtBQUssQ0FBQyxDQUFDLEtBQUs7QUFDL0c7O0FBR08sU0FBUyx5QkFBeUIsTUFBc0I7Q0FDOUQsT0FBTyxNQUFNLEtBQUs7QUFDbkI7QUFFTyxTQUFTLGdDQUFnQyxVQUE0QjtDQUMzRSxNQUFNLFFBQVEsQ0FBQyxHQUFHLFNBQVMsU0FBUyxtQkFBbUIsQ0FBQyxDQUFDLENBQUMsS0FBSyxVQUFVLE1BQU0sRUFBRTtDQUNqRixPQUFPLENBQUMsR0FBRyxJQUFJLElBQUksTUFBTSxRQUFRLFNBQVMsQ0FBQyxzQkFBc0IsSUFBSSxDQUFDLENBQUMsQ0FBQztBQUN6RTtBQUVPLFNBQVMsc0JBQXNCLE9BQThDO0NBQ25GLE9BQU8sd0JBQXdCLE1BQU0sYUFBYSxhQUFhLEtBQUs7QUFDckU7QUFFQSxTQUFTLHNCQUFzQixNQUEyQztDQUN6RSxPQUFPLE9BQU8sT0FBTyx5QkFBeUIsSUFBSTtBQUNuRCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsic3FsLXF1ZXJ5LXRhZy50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJleHBvcnQgY29uc3QgU1FMX1FVRVJZX1RBR19WQVJJQUJMRVMgPSB7XG5cdHVzZXJfaWQ6ICdJZCBvZiB0aGUgdXNlciB0aGUgcXVlcnkgcnVucyBmb3IuJyxcblx0dXNlcl9lbWFpbDogJ0VtYWlsIG9mIHRoYXQgdXNlci4nLFxuXHR1c2VyX2dyb3VwczogJ05hbWVzIG9mIHRoZSB1c2VyIGdyb3VwcyBvZiB0aGF0IHVzZXIsIHNlcGFyYXRlZCBieSBjb21tYXMuJyxcblx0cHJvamVjdF9pZDogJ0lkIG9mIHRoZSBuYW8gcHJvamVjdC4nLFxuXHRjaGF0X2lkOiAnSWQgb2YgdGhlIGNoYXQgdGhlIHF1ZXJ5IGJlbG9uZ3MgdG8sIGVtcHR5IG91dHNpZGUgb2YgYSBjaGF0LicsXG5cdHNvdXJjZTogJ1doZXJlIHRoZSBxdWVyeSBjb21lcyBmcm9tOiB3ZWIsIHNsYWNrLCB0ZWFtcywgYXV0b21hdGlvbiwgbWNwLCBzdG9yeSwgc3FsRWRpdG9y4oCmJyxcblx0ZGF0YWJhc2VfaWQ6ICdOYW1lIGluIG5hb19jb25maWcueWFtbCBvZiB0aGUgZGF0YWJhc2UgdGhlIHF1ZXJ5IHJ1bnMgb24uJyxcbn0gYXMgY29uc3Q7XG5cbmV4cG9ydCB0eXBlIFNxbFF1ZXJ5VGFnVmFyaWFibGUgPSBrZXlvZiB0eXBlb2YgU1FMX1FVRVJZX1RBR19WQVJJQUJMRVM7XG5leHBvcnQgdHlwZSBTcWxRdWVyeVRhZ1ZhcmlhYmxlcyA9IFJlY29yZDxTcWxRdWVyeVRhZ1ZhcmlhYmxlLCBzdHJpbmc+O1xuXG5leHBvcnQgY29uc3QgU1FMX1FVRVJZX1RBR19QT1NJVElPTlMgPSBbJ3N0YXJ0JywgJ2VuZCddIGFzIGNvbnN0O1xuZXhwb3J0IHR5cGUgU3FsUXVlcnlUYWdQb3NpdGlvbiA9ICh0eXBlb2YgU1FMX1FVRVJZX1RBR19QT1NJVElPTlMpW251bWJlcl07XG5cbmV4cG9ydCBjb25zdCBERUZBVUxUX1NRTF9RVUVSWV9UQUdfUE9TSVRJT046IFNxbFF1ZXJ5VGFnUG9zaXRpb24gPSAnc3RhcnQnO1xuZXhwb3J0IGNvbnN0IERFRkFVTFRfU1FMX1FVRVJZX1RBR19URU1QTEFURSA9XG5cdCduYW86IHVzZXJfZW1haWw9e3sgdXNlcl9lbWFpbCB9fSwgdXNlcl9ncm91cHM9e3sgdXNlcl9ncm91cHMgfX0sIHByb2plY3RfaWQ9e3sgcHJvamVjdF9pZCB9fSwgY2hhdF9pZD17eyBjaGF0X2lkIH19LCBzb3VyY2U9e3sgc291cmNlIH19JztcbmV4cG9ydCBjb25zdCBTUUxfUVVFUllfVEFHX1RFTVBMQVRFX01BWF9MRU5HVEggPSAxMDAwO1xuXG5leHBvcnQgaW50ZXJmYWNlIFNxbFF1ZXJ5VGFnQ29uZmlnIHtcblx0dGVtcGxhdGU6IHN0cmluZztcblx0cG9zaXRpb246IFNxbFF1ZXJ5VGFnUG9zaXRpb247XG59XG5cbmNvbnN0IFBMQUNFSE9MREVSX1BBVFRFUk4gPSAvXFx7XFx7XFxzKihcXHcrKVxccypcXH1cXH0vZztcbmNvbnN0IENPTlRST0xfQ0hBUkFDVEVSUyA9IC9cXHB7Q2N9Ky9ndTtcbmNvbnN0IENPTlRST0xfQ0hBUkFDVEVSU19CVVRfTkVXTElORSA9IC9bXlxcUHtDY31cXG5dKy9ndTtcblxuLyoqXG4gKiBUaGUgdGV4dCBvZiB0aGUgY29tbWVudCB0YWdnaW5nIGEgcXVlcnkuIFZhbHVlcyBjYW5ub3Qgc3BhbiBsaW5lcywgYW5kIG5vdGhpbmcgaW4gdGhlIHRleHQgY2FuIGNsb3NlXG4gKiB0aGUgY29tbWVudCBvciBvcGVuIGEgbmVzdGVkIG9uZSwgc28gYSB2YWx1ZSBzdWNoIGFzIGEgZ3JvdXAgbmFtZSBuZXZlciBlbmRzIHVwIHJ1bm5pbmcgYXMgU1FMLlxuICovXG5leHBvcnQgZnVuY3Rpb24gcmVuZGVyU3FsUXVlcnlUYWcodGVtcGxhdGU6IHN0cmluZywgdmFyaWFibGVzOiBTcWxRdWVyeVRhZ1ZhcmlhYmxlcyk6IHN0cmluZyB7XG5cdGNvbnN0IHRleHQgPSB0ZW1wbGF0ZS5yZXBsYWNlKFBMQUNFSE9MREVSX1BBVFRFUk4sIChwbGFjZWhvbGRlciwgbmFtZTogc3RyaW5nKSA9PiB7XG5cdFx0cmV0dXJuIGlzU3FsUXVlcnlUYWdWYXJpYWJsZShuYW1lKSA/IHZhcmlhYmxlc1tuYW1lXS5yZXBsYWNlKENPTlRST0xfQ0hBUkFDVEVSUywgJyAnKSA6IHBsYWNlaG9sZGVyO1xuXHR9KTtcblx0cmV0dXJuIHRleHQucmVwbGFjZShDT05UUk9MX0NIQVJBQ1RFUlNfQlVUX05FV0xJTkUsICcgJykucmVwbGFjZUFsbCgnKi8nLCAnKiAvJykucmVwbGFjZUFsbCgnLyonLCAnLyAqJykudHJpbSgpO1xufVxuXG4vKiogVGhlIHNwYWNlIGFmdGVyIHRoZSBvcGVuaW5nIGRlbGltaXRlciBrZWVwcyB0aGUgdGV4dCBmcm9tIHJlYWRpbmcgYXMgYSBoaW50IG9yIGFzIE15U1FMIGV4ZWN1dGFibGUgY29kZS4gKi9cbmV4cG9ydCBmdW5jdGlvbiBmb3JtYXRTcWxRdWVyeVRhZ0NvbW1lbnQodGV4dDogc3RyaW5nKTogc3RyaW5nIHtcblx0cmV0dXJuIGAvKiAke3RleHR9ICovYDtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIGZpbmRVbmtub3duU3FsUXVlcnlUYWdWYXJpYWJsZXModGVtcGxhdGU6IHN0cmluZyk6IHN0cmluZ1tdIHtcblx0Y29uc3QgbmFtZXMgPSBbLi4udGVtcGxhdGUubWF0Y2hBbGwoUExBQ0VIT0xERVJfUEFUVEVSTildLm1hcCgobWF0Y2gpID0+IG1hdGNoWzFdKTtcblx0cmV0dXJuIFsuLi5uZXcgU2V0KG5hbWVzLmZpbHRlcigobmFtZSkgPT4gIWlzU3FsUXVlcnlUYWdWYXJpYWJsZShuYW1lKSkpXTtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIGlzU3FsUXVlcnlUYWdQb3NpdGlvbih2YWx1ZTogdW5rbm93bik6IHZhbHVlIGlzIFNxbFF1ZXJ5VGFnUG9zaXRpb24ge1xuXHRyZXR1cm4gU1FMX1FVRVJZX1RBR19QT1NJVElPTlMuc29tZSgocG9zaXRpb24pID0+IHBvc2l0aW9uID09PSB2YWx1ZSk7XG59XG5cbmZ1bmN0aW9uIGlzU3FsUXVlcnlUYWdWYXJpYWJsZShuYW1lOiBzdHJpbmcpOiBuYW1lIGlzIFNxbFF1ZXJ5VGFnVmFyaWFibGUge1xuXHRyZXR1cm4gT2JqZWN0Lmhhc093bihTUUxfUVVFUllfVEFHX1ZBUklBQkxFUywgbmFtZSk7XG59XG4iXSwiZmlsZSI6Ii9AZnMvaG9tZS9saWlpbmcvZmVlZGJhY2svdWlkNjkwNzkvYXBwcy9zaGFyZWQvc3JjL3NxbC1xdWVyeS10YWcudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvc3FsLXF1ZXJ5LXRhZy50cyIsIi9AZnMvaG9tZS9saWlpbmcvZmVlZGJhY2svdWlkNjkwNzkvYXBwcy9zaGFyZWQvc3JjL3NxbC1xdWVyeS10YWcudHMiLFtdXQ==

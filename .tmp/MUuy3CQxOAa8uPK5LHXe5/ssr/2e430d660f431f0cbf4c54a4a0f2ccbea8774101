@@ -1,0 +1,35 @@
+__vite_ssr_exportName__("STORY_MAP_TILE_HOSTS", () => { try { return STORY_MAP_TILE_HOSTS } catch {} });
+__vite_ssr_exportName__("STORY_MAP_TILE_LAYERS", () => { try { return STORY_MAP_TILE_LAYERS } catch {} });
+__vite_ssr_exportName__("storyMapTileCspSources", () => { try { return storyMapTileCspSources } catch {} });
+__vite_ssr_exportName__("isStoryMapTileUrl", () => { try { return isStoryMapTileUrl } catch {} });
+/** Raster tile servers a story map may draw from; the frame blocks images from any other host. */
+const STORY_MAP_TILE_HOSTS = ["server.arcgisonline.com"];
+const ESRI_CANVAS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+const ESRI_ATTRIBUTION = "Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors";
+const STORY_MAP_TILE_LAYERS = {
+	light: {
+		url: `${ESRI_CANVAS}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+		attribution: ESRI_ATTRIBUTION,
+		maxZoom: 16
+	},
+	dark: {
+		url: `${ESRI_CANVAS}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+		attribution: ESRI_ATTRIBUTION,
+		maxZoom: 16
+	}
+};
+const storyMapTileCspSources = () => {
+	return STORY_MAP_TILE_HOSTS.map((host) => `https://${host}`);
+};
+/** Only the tiles of the story layers, so a tile request cannot carry anything else. */
+const isStoryMapTileUrl = (url) => {
+	return url.search === "" && Object.values(STORY_MAP_TILE_LAYERS).some((layer) => matchesTileTemplate(url, layer.url));
+};
+function matchesTileTemplate(url, template) {
+	const pattern = template.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[zyx]\}/g, "\\d+");
+	return new RegExp(`^${pattern}$`).test(`${url.origin}${url.pathname}`);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7QUFHTyxNQUFNLHVCQUF1QixDQUFDLHlCQUF5QjtBQVE5RCxNQUFNLGNBQWM7QUFDcEIsTUFBTSxtQkFBbUI7QUFFbEIsTUFBTSx3QkFBbUU7Q0FDL0UsT0FBTztFQUNOLEtBQUssR0FBRyxZQUFZO0VBQ3BCLGFBQWE7RUFDYixTQUFTO0NBQ1Y7Q0FDQSxNQUFNO0VBQ0wsS0FBSyxHQUFHLFlBQVk7RUFDcEIsYUFBYTtFQUNiLFNBQVM7Q0FDVjtBQUNEO0FBRU8sTUFBTSwrQkFBeUM7Q0FDckQsT0FBTyxxQkFBcUIsS0FBSyxTQUFTLFdBQVcsTUFBTTtBQUM1RDs7QUFHTyxNQUFNLHFCQUFxQixRQUFzQjtDQUN2RCxPQUNDLElBQUksV0FBVyxNQUFNLE9BQU8sT0FBTyxxQkFBcUIsQ0FBQyxDQUFDLE1BQU0sVUFBVSxvQkFBb0IsS0FBSyxNQUFNLEdBQUcsQ0FBQztBQUUvRztBQUVBLFNBQVMsb0JBQW9CLEtBQVUsVUFBMkI7Q0FDakUsTUFBTSxVQUFVLFNBQVMsUUFBUSxxQkFBcUIsTUFBTSxDQUFDLENBQUMsUUFBUSxjQUFjLE1BQU07Q0FDMUYsT0FBTyxJQUFJLE9BQU8sSUFBSSxRQUFRLEVBQUUsQ0FBQyxDQUFDLEtBQUssR0FBRyxJQUFJLFNBQVMsSUFBSSxVQUFVO0FBQ3RFIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJzdG9yeS1tYXAtdGlsZXMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHR5cGUgeyBTdG9yeVRoZW1lTW9kZSB9IGZyb20gJy4vc3RvcnktdGhlbWUnO1xuXG4vKiogUmFzdGVyIHRpbGUgc2VydmVycyBhIHN0b3J5IG1hcCBtYXkgZHJhdyBmcm9tOyB0aGUgZnJhbWUgYmxvY2tzIGltYWdlcyBmcm9tIGFueSBvdGhlciBob3N0LiAqL1xuZXhwb3J0IGNvbnN0IFNUT1JZX01BUF9USUxFX0hPU1RTID0gWydzZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbSddIGFzIGNvbnN0O1xuXG5leHBvcnQgaW50ZXJmYWNlIFN0b3J5TWFwVGlsZUxheWVyIHtcblx0dXJsOiBzdHJpbmc7XG5cdGF0dHJpYnV0aW9uOiBzdHJpbmc7XG5cdG1heFpvb206IG51bWJlcjtcbn1cblxuY29uc3QgRVNSSV9DQU5WQVMgPSAnaHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9DYW52YXMnO1xuY29uc3QgRVNSSV9BVFRSSUJVVElPTiA9ICdUaWxlcyBcXHUwMGE5IEVzcmkgXFx1MjAxNCBFc3JpLCBIRVJFLCBHYXJtaW4sIE9wZW5TdHJlZXRNYXAgY29udHJpYnV0b3JzJztcblxuZXhwb3J0IGNvbnN0IFNUT1JZX01BUF9USUxFX0xBWUVSUzogUmVjb3JkPFN0b3J5VGhlbWVNb2RlLCBTdG9yeU1hcFRpbGVMYXllcj4gPSB7XG5cdGxpZ2h0OiB7XG5cdFx0dXJsOiBgJHtFU1JJX0NBTlZBU30vV29ybGRfTGlnaHRfR3JheV9CYXNlL01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9YCxcblx0XHRhdHRyaWJ1dGlvbjogRVNSSV9BVFRSSUJVVElPTixcblx0XHRtYXhab29tOiAxNixcblx0fSxcblx0ZGFyazoge1xuXHRcdHVybDogYCR7RVNSSV9DQU5WQVN9L1dvcmxkX0RhcmtfR3JheV9CYXNlL01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9YCxcblx0XHRhdHRyaWJ1dGlvbjogRVNSSV9BVFRSSUJVVElPTixcblx0XHRtYXhab29tOiAxNixcblx0fSxcbn07XG5cbmV4cG9ydCBjb25zdCBzdG9yeU1hcFRpbGVDc3BTb3VyY2VzID0gKCk6IHN0cmluZ1tdID0+IHtcblx0cmV0dXJuIFNUT1JZX01BUF9USUxFX0hPU1RTLm1hcCgoaG9zdCkgPT4gYGh0dHBzOi8vJHtob3N0fWApO1xufTtcblxuLyoqIE9ubHkgdGhlIHRpbGVzIG9mIHRoZSBzdG9yeSBsYXllcnMsIHNvIGEgdGlsZSByZXF1ZXN0IGNhbm5vdCBjYXJyeSBhbnl0aGluZyBlbHNlLiAqL1xuZXhwb3J0IGNvbnN0IGlzU3RvcnlNYXBUaWxlVXJsID0gKHVybDogVVJMKTogYm9vbGVhbiA9PiB7XG5cdHJldHVybiAoXG5cdFx0dXJsLnNlYXJjaCA9PT0gJycgJiYgT2JqZWN0LnZhbHVlcyhTVE9SWV9NQVBfVElMRV9MQVlFUlMpLnNvbWUoKGxheWVyKSA9PiBtYXRjaGVzVGlsZVRlbXBsYXRlKHVybCwgbGF5ZXIudXJsKSlcblx0KTtcbn07XG5cbmZ1bmN0aW9uIG1hdGNoZXNUaWxlVGVtcGxhdGUodXJsOiBVUkwsIHRlbXBsYXRlOiBzdHJpbmcpOiBib29sZWFuIHtcblx0Y29uc3QgcGF0dGVybiA9IHRlbXBsYXRlLnJlcGxhY2UoL1suKis/XiQoKXxbXFxdXFxcXF0vZywgJ1xcXFwkJicpLnJlcGxhY2UoL1xce1t6eXhdXFx9L2csICdcXFxcZCsnKTtcblx0cmV0dXJuIG5ldyBSZWdFeHAoYF4ke3BhdHRlcm59JGApLnRlc3QoYCR7dXJsLm9yaWdpbn0ke3VybC5wYXRobmFtZX1gKTtcbn1cbiJdLCJmaWxlIjoiL0Bmcy9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvc3RvcnktbWFwLXRpbGVzLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvc3RvcnktbWFwLXRpbGVzLnRzIiwiL0Bmcy9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvc3RvcnktbWFwLXRpbGVzLnRzIixbXV0=

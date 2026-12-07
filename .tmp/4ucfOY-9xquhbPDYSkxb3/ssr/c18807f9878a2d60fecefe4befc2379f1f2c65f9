@@ -1,0 +1,62 @@
+__vite_ssr_exportName__("Dialect", () => { try { return Dialect } catch {} });
+__vite_ssr_exportName__("default", () => { try { return __vite_ssr_export_default__ } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/src/env.ts", {"importedNames":["env"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/db/pg-schema.ts");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/db/sqlite-schema.ts");
+
+
+
+let Dialect = /* @__PURE__ */ function(Dialect) {
+	Dialect["Postgres"] = "postgres";
+	Dialect["Sqlite"] = "sqlite";
+	return Dialect;
+}({});
+const DEFAULT_DB_URI = "sqlite:./db.sqlite";
+/**
+* Parse DB_URI environment variable to extract database type and connection string.
+* Supported formats:
+*   - sqlite:./path/to/db.sqlite
+*   - sqlite:path/to/db.sqlite
+*   - postgres://user:pass@host:port/database
+*/
+function parseDbUri() {
+	const dbUri = __vite_ssr_import_0__.env.DB_URI || DEFAULT_DB_URI;
+	if (dbUri.startsWith("postgres://") || dbUri.startsWith("postgresql://")) {
+		return {
+			dialect: "postgres",
+			connectionString: dbUri
+		};
+	};
+	if (dbUri.startsWith("sqlite:")) {
+		// Remove 'sqlite:' prefix to get the file path
+		const filePath = dbUri.slice("sqlite:".length);
+		return {
+			dialect: "sqlite",
+			connectionString: filePath
+		};
+	};
+	// Default: treat as SQLite file path for backwards compatibility
+	return {
+		dialect: "sqlite",
+		connectionString: dbUri
+	};
+}
+const { dialect, connectionString } = parseDbUri();
+const dbConfig = dialect === "postgres" ? {
+	dialect: "postgres",
+	schema: __vite_ssr_import_1__,
+	migrationsFolder: "./migrations-postgres",
+	schemaPath: "./src/db/pg-schema.ts",
+	dbUrl: connectionString
+} : {
+	dialect: "sqlite",
+	schema: __vite_ssr_import_2__,
+	migrationsFolder: "./migrations-sqlite",
+	schemaPath: "./src/db/sqlite-schema.ts",
+	dbUrl: connectionString
+};
+const __vite_ssr_export_default__ = dbConfig;
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUNBO0FBQ0E7Ozs7QUFFTyxJQUFLLFVBQUw7Q0FDTjtDQUNBOztBQUNEO0FBVUEsTUFBTSxpQkFBaUI7Ozs7Ozs7O0FBU3ZCLFNBQVMsYUFBNkQ7Q0FDckUsTUFBTSxRQUFRLDBCQUFJLFVBQVU7Q0FFNUIsSUFBSSxNQUFNLFdBQVcsYUFBYSxLQUFLLE1BQU0sV0FBVyxlQUFlLEdBQUc7RUFDekUsT0FBTztHQUFFO0dBQTJCLGtCQUFrQjtFQUFNO0NBQzdEO0NBRUEsSUFBSSxNQUFNLFdBQVcsU0FBUyxHQUFHOztFQUVoQyxNQUFNLFdBQVcsTUFBTSxNQUFNLFVBQVUsTUFBTTtFQUM3QyxPQUFPO0dBQUU7R0FBeUIsa0JBQWtCO0VBQVM7Q0FDOUQ7O0NBR0EsT0FBTztFQUFFO0VBQXlCLGtCQUFrQjtDQUFNO0FBQzNEO0FBRUEsTUFBTSxFQUFFLFNBQVMscUJBQXFCLFdBQVc7QUFFakQsTUFBTSxXQUNMLHlCQUNHO0NBQ0E7Q0FDQSxRQUFRO0NBQ1Isa0JBQWtCO0NBQ2xCLFlBQVk7Q0FDWixPQUFPO0FBQ1IsSUFDQztDQUNBO0NBQ0EsUUFBUTtDQUNSLGtCQUFrQjtDQUNsQixZQUFZO0NBQ1osT0FBTztBQUNSO0FBRUgsb0NBQWUiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImRiQ29uZmlnLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGVudiB9IGZyb20gJy4uL2Vudic7XG5pbXBvcnQgKiBhcyBwb3N0Z3Jlc1NjaGVtYSBmcm9tICcuL3BnLXNjaGVtYSc7XG5pbXBvcnQgKiBhcyBzcWxpdGVTY2hlbWEgZnJvbSAnLi9zcWxpdGUtc2NoZW1hJztcblxuZXhwb3J0IGVudW0gRGlhbGVjdCB7XG5cdFBvc3RncmVzID0gJ3Bvc3RncmVzJyxcblx0U3FsaXRlID0gJ3NxbGl0ZScsXG59XG5cbmludGVyZmFjZSBEYkNvbmZpZyB7XG5cdGRpYWxlY3Q6IERpYWxlY3Q7XG5cdHNjaGVtYTogdHlwZW9mIHBvc3RncmVzU2NoZW1hIHwgdHlwZW9mIHNxbGl0ZVNjaGVtYTtcblx0bWlncmF0aW9uc0ZvbGRlcjogc3RyaW5nO1xuXHRzY2hlbWFQYXRoOiBzdHJpbmc7XG5cdGRiVXJsOiBzdHJpbmc7XG59XG5cbmNvbnN0IERFRkFVTFRfREJfVVJJID0gJ3NxbGl0ZTouL2RiLnNxbGl0ZSc7XG5cbi8qKlxuICogUGFyc2UgREJfVVJJIGVudmlyb25tZW50IHZhcmlhYmxlIHRvIGV4dHJhY3QgZGF0YWJhc2UgdHlwZSBhbmQgY29ubmVjdGlvbiBzdHJpbmcuXG4gKiBTdXBwb3J0ZWQgZm9ybWF0czpcbiAqICAgLSBzcWxpdGU6Li9wYXRoL3RvL2RiLnNxbGl0ZVxuICogICAtIHNxbGl0ZTpwYXRoL3RvL2RiLnNxbGl0ZVxuICogICAtIHBvc3RncmVzOi8vdXNlcjpwYXNzQGhvc3Q6cG9ydC9kYXRhYmFzZVxuICovXG5mdW5jdGlvbiBwYXJzZURiVXJpKCk6IHsgZGlhbGVjdDogRGlhbGVjdDsgY29ubmVjdGlvblN0cmluZzogc3RyaW5nIH0ge1xuXHRjb25zdCBkYlVyaSA9IGVudi5EQl9VUkkgfHwgREVGQVVMVF9EQl9VUkk7XG5cblx0aWYgKGRiVXJpLnN0YXJ0c1dpdGgoJ3Bvc3RncmVzOi8vJykgfHwgZGJVcmkuc3RhcnRzV2l0aCgncG9zdGdyZXNxbDovLycpKSB7XG5cdFx0cmV0dXJuIHsgZGlhbGVjdDogRGlhbGVjdC5Qb3N0Z3JlcywgY29ubmVjdGlvblN0cmluZzogZGJVcmkgfTtcblx0fVxuXG5cdGlmIChkYlVyaS5zdGFydHNXaXRoKCdzcWxpdGU6JykpIHtcblx0XHQvLyBSZW1vdmUgJ3NxbGl0ZTonIHByZWZpeCB0byBnZXQgdGhlIGZpbGUgcGF0aFxuXHRcdGNvbnN0IGZpbGVQYXRoID0gZGJVcmkuc2xpY2UoJ3NxbGl0ZTonLmxlbmd0aCk7XG5cdFx0cmV0dXJuIHsgZGlhbGVjdDogRGlhbGVjdC5TcWxpdGUsIGNvbm5lY3Rpb25TdHJpbmc6IGZpbGVQYXRoIH07XG5cdH1cblxuXHQvLyBEZWZhdWx0OiB0cmVhdCBhcyBTUUxpdGUgZmlsZSBwYXRoIGZvciBiYWNrd2FyZHMgY29tcGF0aWJpbGl0eVxuXHRyZXR1cm4geyBkaWFsZWN0OiBEaWFsZWN0LlNxbGl0ZSwgY29ubmVjdGlvblN0cmluZzogZGJVcmkgfTtcbn1cblxuY29uc3QgeyBkaWFsZWN0LCBjb25uZWN0aW9uU3RyaW5nIH0gPSBwYXJzZURiVXJpKCk7XG5cbmNvbnN0IGRiQ29uZmlnOiBEYkNvbmZpZyA9XG5cdGRpYWxlY3QgPT09IERpYWxlY3QuUG9zdGdyZXNcblx0XHQ/IHtcblx0XHRcdFx0ZGlhbGVjdDogRGlhbGVjdC5Qb3N0Z3Jlcyxcblx0XHRcdFx0c2NoZW1hOiBwb3N0Z3Jlc1NjaGVtYSxcblx0XHRcdFx0bWlncmF0aW9uc0ZvbGRlcjogJy4vbWlncmF0aW9ucy1wb3N0Z3JlcycsXG5cdFx0XHRcdHNjaGVtYVBhdGg6ICcuL3NyYy9kYi9wZy1zY2hlbWEudHMnLFxuXHRcdFx0XHRkYlVybDogY29ubmVjdGlvblN0cmluZyxcblx0XHRcdH1cblx0XHQ6IHtcblx0XHRcdFx0ZGlhbGVjdDogRGlhbGVjdC5TcWxpdGUsXG5cdFx0XHRcdHNjaGVtYTogc3FsaXRlU2NoZW1hLFxuXHRcdFx0XHRtaWdyYXRpb25zRm9sZGVyOiAnLi9taWdyYXRpb25zLXNxbGl0ZScsXG5cdFx0XHRcdHNjaGVtYVBhdGg6ICcuL3NyYy9kYi9zcWxpdGUtc2NoZW1hLnRzJyxcblx0XHRcdFx0ZGJVcmw6IGNvbm5lY3Rpb25TdHJpbmcsXG5cdFx0XHR9O1xuXG5leHBvcnQgZGVmYXVsdCBkYkNvbmZpZztcbiJdLCJmaWxlIjoiL3NyYy9kYi9kYkNvbmZpZy50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2RiL2RiQ29uZmlnLnRzIiwiL3NyYy9kYi9kYkNvbmZpZy50cyIsW11d

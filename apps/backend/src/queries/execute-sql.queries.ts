@@ -196,6 +196,99 @@ export async function getQueryToolOutputInChat(chatId: string, toolCallId: strin
 	return (row?.toolOutput as executeSql.Output | null | undefined) ?? null;
 }
 
+export type PinnedQueryPartRow = {
+	projectId: string;
+	userId: string;
+	chatId: string;
+	toolCallId: string;
+	toolName: QueryToolName;
+	toolInput: executeSql.Input;
+	toolOutput: executeSql.Output;
+	semanticQuery?: executeSemanticQuery.SemanticQuery;
+	adminMode: boolean;
+	createdAt: Date;
+};
+
+/**
+ * The immutable query part behind a citation pin, addressed by its tool call id.
+ * Unlike the latest-by-query-id lookups, this never follows an in-place re-run:
+ * a missing part means the evidence was cleaned up and the citation is invalidated.
+ */
+export async function getPinnedQueryPartByToolCallId(toolCallId: string): Promise<PinnedQueryPartRow | null> {
+	const [row] = await db
+		.select({
+			projectId: s.chat.projectId,
+			userId: s.chat.userId,
+			chatId: s.chat.id,
+			toolCallId: s.messagePart.toolCallId,
+			toolName: s.messagePart.toolName,
+			toolInput: s.messagePart.toolInput,
+			toolOutput: s.messagePart.toolOutput,
+			createdAt: s.messagePart.createdAt,
+			messageSource: s.chatMessage.source,
+		})
+		.from(s.messagePart)
+		.innerJoin(s.chatMessage, eq(s.messagePart.messageId, s.chatMessage.id))
+		.innerJoin(s.chat, eq(s.chatMessage.chatId, s.chat.id))
+		.where(and(isQueryToolPart(), eq(s.messagePart.toolCallId, toolCallId)))
+		.limit(1)
+		.execute();
+
+	if (!row?.toolCallId || !row.toolName || !row.toolInput || !row.toolOutput) {
+		return null;
+	}
+
+	return {
+		projectId: row.projectId,
+		userId: row.userId,
+		chatId: row.chatId,
+		toolCallId: row.toolCallId,
+		toolName: toQueryToolName(row.toolName),
+		createdAt: row.createdAt,
+		...readQueryPart(row.toolName, row.toolInput, row.toolOutput),
+		adminMode: row.messageSource === 'admin',
+	};
+}
+
+/** Maps each query id to the tool call id of its newest non-superseded part within a chat. */
+export async function getLatestToolCallIdsByQueryIdsInChat(
+	chatId: string,
+	queryIds: Set<string>,
+): Promise<Record<string, string>> {
+	if (queryIds.size === 0) {
+		return {};
+	}
+
+	const rows = await db
+		.select({
+			queryId: s.messagePart.queryId,
+			toolCallId: s.messagePart.toolCallId,
+			messageCreatedAt: s.chatMessage.createdAt,
+			createdAt: s.messagePart.createdAt,
+			order: s.messagePart.order,
+		})
+		.from(s.messagePart)
+		.innerJoin(s.chatMessage, eq(s.messagePart.messageId, s.chatMessage.id))
+		.where(
+			and(
+				eq(s.chatMessage.chatId, chatId),
+				isNull(s.chatMessage.supersededAt),
+				isQueryToolPart(),
+				messagePartQueryIdIn(queryIds),
+			),
+		)
+		.orderBy(asc(s.chatMessage.createdAt), asc(s.messagePart.createdAt), asc(s.messagePart.order))
+		.execute();
+
+	const latestByQuery: Record<string, string> = {};
+	for (const row of rows) {
+		if (row.queryId && row.toolCallId) {
+			latestByQuery[row.queryId] = row.toolCallId;
+		}
+	}
+	return latestByQuery;
+}
+
 export async function updateExecuteSqlPart(
 	toolCallId: string,
 	toolInput: executeSql.Input,

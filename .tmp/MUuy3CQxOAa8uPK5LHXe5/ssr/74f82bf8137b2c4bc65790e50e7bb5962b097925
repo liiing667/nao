@@ -1,0 +1,77 @@
+__vite_ssr_exportName__("notifyScheduledWorkPaused", () => { try { return notifyScheduledWorkPaused } catch {} });
+__vite_ssr_exportName__("notifyAdminsOfReadOnlyMembers", () => { try { return notifyAdminsOfReadOnlyMembers } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/src/queries/organization.queries.ts");
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/queries/organization-seat.queries.ts");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/queries/project.queries.ts", {"importedNames":["getProjectById"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/utils/logger.ts", {"importedNames":["logger","serializeError"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/services/notification.service.ts", {"importedNames":["notifyUsers"]});
+
+
+
+
+
+/** Tells the owner once per seat loss that their automations and story schedules are skipped. */
+async function notifyScheduledWorkPaused(projectId, userId) {
+	try {
+		const organizationId = (await (0,__vite_ssr_import_2__.getProjectById)(projectId))?.orgId;
+		if (!organizationId) {
+			return;
+		};
+		await __vite_ssr_import_1__.setSeatReadOnly(organizationId, userId, true);
+		if (!await __vite_ssr_import_1__.claimSeatNotification(organizationId, userId, "owner")) {
+			return;
+		};
+		const { automations, stories } = await __vite_ssr_import_1__.listScheduledWorkOwnedBy(organizationId, userId);
+		await (0,__vite_ssr_import_4__.notifyUsers)([userId], {
+			category: "seats",
+			title: "Your scheduled work is paused",
+			body: "You no longer have a seat in your organization, so your automations and scheduled stories are skipped until an organization admin gives you a seat.",
+			projectId,
+			channels: ["in_app", "email"],
+			table: {
+				headers: ["Type", "Name"],
+				rows: [...automations.map(({ title }) => ["Automation", title]), ...stories.map(({ title }) => ["Story", title])]
+			}
+		});
+	} catch (error) {
+		__vite_ssr_import_3__.logger.error(`Paused scheduled work notification failed for user ${userId}`, {
+			source: "system",
+			context: (0,__vite_ssr_import_3__.serializeError)(error)
+		});
+	}
+};
+/** Emails admins once about members who became read-only, for example after seats were removed. */
+async function notifyAdminsOfReadOnlyMembers(organizationId) {
+	try {
+		const states = await __vite_ssr_import_1__.listOrganizationSeatStates(organizationId);
+		const claimed = await Promise.all(states.filter(({ isReadOnly, adminNotifiedAt }) => isReadOnly && adminNotifiedAt === null).map(async ({ userId }) => await __vite_ssr_import_1__.claimSeatNotification(organizationId, userId, "admin") ? userId : null));
+		const readOnlyUserIds = new Set(claimed.filter((userId) => userId !== null));
+		if (readOnlyUserIds.size === 0) {
+			return;
+		};
+		const members = await __vite_ssr_import_0__.listOrgMembersWithUsers(organizationId);
+		const readOnlyMembers = (await __vite_ssr_import_1__.listOrgSeatCandidates(organizationId)).filter(({ id }) => readOnlyUserIds.has(id));
+		await (0,__vite_ssr_import_4__.notifyUsers)(members.filter(({ role }) => role === "admin").map(({ id }) => id), {
+			category: "seats",
+			title: `${readOnlyMembers.length} ${readOnlyMembers.length === 1 ? "member is" : "members are"} now read-only`,
+			body: "Your organization has more people than seats. Read-only members can view content but cannot chat, run queries or schedule work until you add seats or choose who keeps one.",
+			linkUrl: "/settings/organization/billing",
+			ctaLabel: "Manage seats",
+			projectId: "",
+			channels: ["email"],
+			table: {
+				headers: ["Name", "Email"],
+				rows: readOnlyMembers.map(({ name, email }) => [name, email])
+			}
+		});
+	} catch (error) {
+		__vite_ssr_import_3__.logger.error(`Read-only member notification failed for organization ${organizationId}`, {
+			source: "system",
+			context: (0,__vite_ssr_import_3__.serializeError)(error)
+		});
+	}
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUNBO0FBQ0E7QUFDQTtBQUNBOzs7Ozs7O0FBR08sZUFBZSwwQkFBMEIsV0FBbUIsUUFBK0I7Q0FDakcsSUFBSTtFQUNILE1BQU0sa0JBQWtCLE1BQU0seUNBQWUsU0FBUyxFQUFDLEVBQUc7RUFDMUQsSUFBSSxDQUFDLGdCQUFnQjtHQUNwQjtFQUNEO0VBQ0EsTUFBTSxzQkFBWSxnQkFBZ0IsZ0JBQWdCLFFBQVEsSUFBSTtFQUM5RCxJQUFJLENBQUUsTUFBTSxzQkFBWSxzQkFBc0IsZ0JBQWdCLFFBQVEsT0FBTyxHQUFJO0dBQ2hGO0VBQ0Q7RUFDQSxNQUFNLEVBQUUsYUFBYSxZQUFZLE1BQU0sc0JBQVkseUJBQXlCLGdCQUFnQixNQUFNO0VBQ2xHLE1BQU0sc0NBQVksQ0FBQyxNQUFNLEdBQUc7R0FDM0IsVUFBVTtHQUNWLE9BQU87R0FDUCxNQUFNO0dBQ047R0FDQSxVQUFVLENBQUMsVUFBVSxPQUFPO0dBQzVCLE9BQU87SUFDTixTQUFTLENBQUMsUUFBUSxNQUFNO0lBQ3hCLE1BQU0sQ0FDTCxHQUFHLFlBQVksS0FBSyxFQUFFLFlBQVksQ0FBQyxjQUFjLEtBQUssQ0FBQyxHQUN2RCxHQUFHLFFBQVEsS0FBSyxFQUFFLFlBQVksQ0FBQyxTQUFTLEtBQUssQ0FBQyxDQUMvQztHQUNEO0VBQ0QsQ0FBQztDQUNGLFNBQVMsT0FBTztFQUNmLDZCQUFPLE1BQU0sc0RBQXNELFVBQVU7R0FDNUUsUUFBUTtHQUNSLFNBQVMseUNBQWUsS0FBSztFQUM5QixDQUFDO0NBQ0Y7QUFDRDs7QUFHTyxlQUFlLDhCQUE4QixnQkFBdUM7Q0FDMUYsSUFBSTtFQUNILE1BQU0sU0FBUyxNQUFNLHNCQUFZLDJCQUEyQixjQUFjO0VBQzFFLE1BQU0sVUFBVSxNQUFNLFFBQVEsSUFDN0IsT0FDRSxRQUFRLEVBQUUsWUFBWSxzQkFBc0IsY0FBYyxvQkFBb0IsSUFBSSxDQUFDLENBQ25GLElBQUksT0FBTyxFQUFFLGFBQ1osTUFBTSxzQkFBWSxzQkFBc0IsZ0JBQWdCLFFBQVEsT0FBTyxJQUFLLFNBQVMsSUFDdkYsQ0FDRjtFQUNBLE1BQU0sa0JBQWtCLElBQUksSUFBSSxRQUFRLFFBQVEsV0FBVyxXQUFXLElBQUksQ0FBQztFQUMzRSxJQUFJLGdCQUFnQixTQUFTLEdBQUc7R0FDL0I7RUFDRDtFQUNBLE1BQU0sVUFBVSxNQUFNLHNCQUFvQix3QkFBd0IsY0FBYztFQUNoRixNQUFNLG1CQUFtQixNQUFNLHNCQUFZLHNCQUFzQixjQUFjLEVBQUMsQ0FBRSxRQUFRLEVBQUUsU0FDM0YsZ0JBQWdCLElBQUksRUFBRSxDQUN2QjtFQUNBLE1BQU0sc0NBQ0wsUUFBUSxRQUFRLEVBQUUsV0FBVyxTQUFTLE9BQU8sQ0FBQyxDQUFDLEtBQUssRUFBRSxTQUFTLEVBQUUsR0FDakU7R0FDQyxVQUFVO0dBQ1YsT0FBTyxHQUFHLGdCQUFnQixPQUFPLEdBQUcsZ0JBQWdCLFdBQVcsSUFBSSxjQUFjLGNBQWM7R0FDL0YsTUFBTTtHQUNOLFNBQVM7R0FDVCxVQUFVO0dBQ1YsV0FBVztHQUNYLFVBQVUsQ0FBQyxPQUFPO0dBQ2xCLE9BQU87SUFBRSxTQUFTLENBQUMsUUFBUSxPQUFPO0lBQUcsTUFBTSxnQkFBZ0IsS0FBSyxFQUFFLE1BQU0sWUFBWSxDQUFDLE1BQU0sS0FBSyxDQUFDO0dBQUU7RUFDcEcsQ0FDRDtDQUNELFNBQVMsT0FBTztFQUNmLDZCQUFPLE1BQU0seURBQXlELGtCQUFrQjtHQUN2RixRQUFRO0dBQ1IsU0FBUyx5Q0FBZSxLQUFLO0VBQzlCLENBQUM7Q0FDRjtBQUNEIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJzZWF0LW5vdGlmaWNhdGlvbi5zZXJ2aWNlLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCAqIGFzIG9yZ2FuaXphdGlvblF1ZXJpZXMgZnJvbSAnLi4vcXVlcmllcy9vcmdhbml6YXRpb24ucXVlcmllcyc7XG5pbXBvcnQgKiBhcyBzZWF0UXVlcmllcyBmcm9tICcuLi9xdWVyaWVzL29yZ2FuaXphdGlvbi1zZWF0LnF1ZXJpZXMnO1xuaW1wb3J0IHsgZ2V0UHJvamVjdEJ5SWQgfSBmcm9tICcuLi9xdWVyaWVzL3Byb2plY3QucXVlcmllcyc7XG5pbXBvcnQgeyBsb2dnZXIsIHNlcmlhbGl6ZUVycm9yIH0gZnJvbSAnLi4vdXRpbHMvbG9nZ2VyJztcbmltcG9ydCB7IG5vdGlmeVVzZXJzIH0gZnJvbSAnLi9ub3RpZmljYXRpb24uc2VydmljZSc7XG5cbi8qKiBUZWxscyB0aGUgb3duZXIgb25jZSBwZXIgc2VhdCBsb3NzIHRoYXQgdGhlaXIgYXV0b21hdGlvbnMgYW5kIHN0b3J5IHNjaGVkdWxlcyBhcmUgc2tpcHBlZC4gKi9cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBub3RpZnlTY2hlZHVsZWRXb3JrUGF1c2VkKHByb2plY3RJZDogc3RyaW5nLCB1c2VySWQ6IHN0cmluZyk6IFByb21pc2U8dm9pZD4ge1xuXHR0cnkge1xuXHRcdGNvbnN0IG9yZ2FuaXphdGlvbklkID0gKGF3YWl0IGdldFByb2plY3RCeUlkKHByb2plY3RJZCkpPy5vcmdJZDtcblx0XHRpZiAoIW9yZ2FuaXphdGlvbklkKSB7XG5cdFx0XHRyZXR1cm47XG5cdFx0fVxuXHRcdGF3YWl0IHNlYXRRdWVyaWVzLnNldFNlYXRSZWFkT25seShvcmdhbml6YXRpb25JZCwgdXNlcklkLCB0cnVlKTtcblx0XHRpZiAoIShhd2FpdCBzZWF0UXVlcmllcy5jbGFpbVNlYXROb3RpZmljYXRpb24ob3JnYW5pemF0aW9uSWQsIHVzZXJJZCwgJ293bmVyJykpKSB7XG5cdFx0XHRyZXR1cm47XG5cdFx0fVxuXHRcdGNvbnN0IHsgYXV0b21hdGlvbnMsIHN0b3JpZXMgfSA9IGF3YWl0IHNlYXRRdWVyaWVzLmxpc3RTY2hlZHVsZWRXb3JrT3duZWRCeShvcmdhbml6YXRpb25JZCwgdXNlcklkKTtcblx0XHRhd2FpdCBub3RpZnlVc2VycyhbdXNlcklkXSwge1xuXHRcdFx0Y2F0ZWdvcnk6ICdzZWF0cycsXG5cdFx0XHR0aXRsZTogJ1lvdXIgc2NoZWR1bGVkIHdvcmsgaXMgcGF1c2VkJyxcblx0XHRcdGJvZHk6ICdZb3Ugbm8gbG9uZ2VyIGhhdmUgYSBzZWF0IGluIHlvdXIgb3JnYW5pemF0aW9uLCBzbyB5b3VyIGF1dG9tYXRpb25zIGFuZCBzY2hlZHVsZWQgc3RvcmllcyBhcmUgc2tpcHBlZCB1bnRpbCBhbiBvcmdhbml6YXRpb24gYWRtaW4gZ2l2ZXMgeW91IGEgc2VhdC4nLFxuXHRcdFx0cHJvamVjdElkLFxuXHRcdFx0Y2hhbm5lbHM6IFsnaW5fYXBwJywgJ2VtYWlsJ10sXG5cdFx0XHR0YWJsZToge1xuXHRcdFx0XHRoZWFkZXJzOiBbJ1R5cGUnLCAnTmFtZSddLFxuXHRcdFx0XHRyb3dzOiBbXG5cdFx0XHRcdFx0Li4uYXV0b21hdGlvbnMubWFwKCh7IHRpdGxlIH0pID0+IFsnQXV0b21hdGlvbicsIHRpdGxlXSksXG5cdFx0XHRcdFx0Li4uc3Rvcmllcy5tYXAoKHsgdGl0bGUgfSkgPT4gWydTdG9yeScsIHRpdGxlXSksXG5cdFx0XHRcdF0sXG5cdFx0XHR9LFxuXHRcdH0pO1xuXHR9IGNhdGNoIChlcnJvcikge1xuXHRcdGxvZ2dlci5lcnJvcihgUGF1c2VkIHNjaGVkdWxlZCB3b3JrIG5vdGlmaWNhdGlvbiBmYWlsZWQgZm9yIHVzZXIgJHt1c2VySWR9YCwge1xuXHRcdFx0c291cmNlOiAnc3lzdGVtJyxcblx0XHRcdGNvbnRleHQ6IHNlcmlhbGl6ZUVycm9yKGVycm9yKSxcblx0XHR9KTtcblx0fVxufVxuXG4vKiogRW1haWxzIGFkbWlucyBvbmNlIGFib3V0IG1lbWJlcnMgd2hvIGJlY2FtZSByZWFkLW9ubHksIGZvciBleGFtcGxlIGFmdGVyIHNlYXRzIHdlcmUgcmVtb3ZlZC4gKi9cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBub3RpZnlBZG1pbnNPZlJlYWRPbmx5TWVtYmVycyhvcmdhbml6YXRpb25JZDogc3RyaW5nKTogUHJvbWlzZTx2b2lkPiB7XG5cdHRyeSB7XG5cdFx0Y29uc3Qgc3RhdGVzID0gYXdhaXQgc2VhdFF1ZXJpZXMubGlzdE9yZ2FuaXphdGlvblNlYXRTdGF0ZXMob3JnYW5pemF0aW9uSWQpO1xuXHRcdGNvbnN0IGNsYWltZWQgPSBhd2FpdCBQcm9taXNlLmFsbChcblx0XHRcdHN0YXRlc1xuXHRcdFx0XHQuZmlsdGVyKCh7IGlzUmVhZE9ubHksIGFkbWluTm90aWZpZWRBdCB9KSA9PiBpc1JlYWRPbmx5ICYmIGFkbWluTm90aWZpZWRBdCA9PT0gbnVsbClcblx0XHRcdFx0Lm1hcChhc3luYyAoeyB1c2VySWQgfSkgPT5cblx0XHRcdFx0XHQoYXdhaXQgc2VhdFF1ZXJpZXMuY2xhaW1TZWF0Tm90aWZpY2F0aW9uKG9yZ2FuaXphdGlvbklkLCB1c2VySWQsICdhZG1pbicpKSA/IHVzZXJJZCA6IG51bGwsXG5cdFx0XHRcdCksXG5cdFx0KTtcblx0XHRjb25zdCByZWFkT25seVVzZXJJZHMgPSBuZXcgU2V0KGNsYWltZWQuZmlsdGVyKCh1c2VySWQpID0+IHVzZXJJZCAhPT0gbnVsbCkpO1xuXHRcdGlmIChyZWFkT25seVVzZXJJZHMuc2l6ZSA9PT0gMCkge1xuXHRcdFx0cmV0dXJuO1xuXHRcdH1cblx0XHRjb25zdCBtZW1iZXJzID0gYXdhaXQgb3JnYW5pemF0aW9uUXVlcmllcy5saXN0T3JnTWVtYmVyc1dpdGhVc2Vycyhvcmdhbml6YXRpb25JZCk7XG5cdFx0Y29uc3QgcmVhZE9ubHlNZW1iZXJzID0gKGF3YWl0IHNlYXRRdWVyaWVzLmxpc3RPcmdTZWF0Q2FuZGlkYXRlcyhvcmdhbml6YXRpb25JZCkpLmZpbHRlcigoeyBpZCB9KSA9PlxuXHRcdFx0cmVhZE9ubHlVc2VySWRzLmhhcyhpZCksXG5cdFx0KTtcblx0XHRhd2FpdCBub3RpZnlVc2Vycyhcblx0XHRcdG1lbWJlcnMuZmlsdGVyKCh7IHJvbGUgfSkgPT4gcm9sZSA9PT0gJ2FkbWluJykubWFwKCh7IGlkIH0pID0+IGlkKSxcblx0XHRcdHtcblx0XHRcdFx0Y2F0ZWdvcnk6ICdzZWF0cycsXG5cdFx0XHRcdHRpdGxlOiBgJHtyZWFkT25seU1lbWJlcnMubGVuZ3RofSAke3JlYWRPbmx5TWVtYmVycy5sZW5ndGggPT09IDEgPyAnbWVtYmVyIGlzJyA6ICdtZW1iZXJzIGFyZSd9IG5vdyByZWFkLW9ubHlgLFxuXHRcdFx0XHRib2R5OiAnWW91ciBvcmdhbml6YXRpb24gaGFzIG1vcmUgcGVvcGxlIHRoYW4gc2VhdHMuIFJlYWQtb25seSBtZW1iZXJzIGNhbiB2aWV3IGNvbnRlbnQgYnV0IGNhbm5vdCBjaGF0LCBydW4gcXVlcmllcyBvciBzY2hlZHVsZSB3b3JrIHVudGlsIHlvdSBhZGQgc2VhdHMgb3IgY2hvb3NlIHdobyBrZWVwcyBvbmUuJyxcblx0XHRcdFx0bGlua1VybDogJy9zZXR0aW5ncy9vcmdhbml6YXRpb24vYmlsbGluZycsXG5cdFx0XHRcdGN0YUxhYmVsOiAnTWFuYWdlIHNlYXRzJyxcblx0XHRcdFx0cHJvamVjdElkOiAnJyxcblx0XHRcdFx0Y2hhbm5lbHM6IFsnZW1haWwnXSxcblx0XHRcdFx0dGFibGU6IHsgaGVhZGVyczogWydOYW1lJywgJ0VtYWlsJ10sIHJvd3M6IHJlYWRPbmx5TWVtYmVycy5tYXAoKHsgbmFtZSwgZW1haWwgfSkgPT4gW25hbWUsIGVtYWlsXSkgfSxcblx0XHRcdH0sXG5cdFx0KTtcblx0fSBjYXRjaCAoZXJyb3IpIHtcblx0XHRsb2dnZXIuZXJyb3IoYFJlYWQtb25seSBtZW1iZXIgbm90aWZpY2F0aW9uIGZhaWxlZCBmb3Igb3JnYW5pemF0aW9uICR7b3JnYW5pemF0aW9uSWR9YCwge1xuXHRcdFx0c291cmNlOiAnc3lzdGVtJyxcblx0XHRcdGNvbnRleHQ6IHNlcmlhbGl6ZUVycm9yKGVycm9yKSxcblx0XHR9KTtcblx0fVxufVxuIl0sImZpbGUiOiIvc3JjL3NlcnZpY2VzL3NlYXQtbm90aWZpY2F0aW9uLnNlcnZpY2UudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL3NlYXQtbm90aWZpY2F0aW9uLnNlcnZpY2UudHMiLCIvc3JjL3NlcnZpY2VzL3NlYXQtbm90aWZpY2F0aW9uLnNlcnZpY2UudHMiLFtdXQ==

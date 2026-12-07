@@ -1,0 +1,40 @@
+__vite_ssr_exportName__("encryptSecret", () => { try { return encryptSecret } catch {} });
+__vite_ssr_exportName__("decryptSecret", () => { try { return decryptSecret } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:crypto", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/env.ts", {"importedNames":["env"]});
+
+
+const ALGORITHM = "aes-256-gcm";
+/** Derives a stable 32-byte key from the app secret. */
+function getKey() {
+	return __vite_ssr_import_0__.default.createHash("sha256").update(__vite_ssr_import_1__.env.BETTER_AUTH_SECRET).digest();
+}
+/**
+* Encrypts a string with AES-256-GCM. Output format is `iv.tag.ciphertext`,
+* each part base64url-encoded. Use for secrets that must be readable later
+* (e.g. OAuth tokens), unlike one-way hashing.
+*/
+function encryptSecret(plaintext) {
+	const iv = __vite_ssr_import_0__.default.randomBytes(12);
+	const cipher = __vite_ssr_import_0__.default.createCipheriv(ALGORITHM, getKey(), iv);
+	const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+	const tag = cipher.getAuthTag();
+	return [
+		iv.toString("base64url"),
+		tag.toString("base64url"),
+		ciphertext.toString("base64url")
+	].join(".");
+};
+function decryptSecret(payload) {
+	const [ivPart, tagPart, dataPart] = payload.split(".");
+	if (!ivPart || !tagPart || !dataPart) {
+		throw new Error("Invalid encrypted payload");
+	};
+	const decipher = __vite_ssr_import_0__.default.createDecipheriv(ALGORITHM, getKey(), Buffer.from(ivPart, "base64url"));
+	decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
+	return Buffer.concat([decipher.update(Buffer.from(dataPart, "base64url")), decipher.final()]).toString("utf8");
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUVBOzs7QUFFQSxNQUFNLFlBQVk7O0FBR2xCLFNBQVMsU0FBaUI7Q0FDekIsT0FBTyw4QkFBTyxXQUFXLFFBQVEsQ0FBQyxDQUFDLE9BQU8sMEJBQUksa0JBQWtCLENBQUMsQ0FBQyxPQUFPO0FBQzFFOzs7Ozs7QUFPTyxTQUFTLGNBQWMsV0FBMkI7Q0FDeEQsTUFBTSxLQUFLLDhCQUFPLFlBQVksRUFBRTtDQUNoQyxNQUFNLFNBQVMsOEJBQU8sZUFBZSxXQUFXLE9BQU8sR0FBRyxFQUFFO0NBQzVELE1BQU0sYUFBYSxPQUFPLE9BQU8sQ0FBQyxPQUFPLE9BQU8sV0FBVyxNQUFNLEdBQUcsT0FBTyxNQUFNLENBQUMsQ0FBQztDQUNuRixNQUFNLE1BQU0sT0FBTyxXQUFXO0NBQzlCLE9BQU87RUFBQyxHQUFHLFNBQVMsV0FBVztFQUFHLElBQUksU0FBUyxXQUFXO0VBQUcsV0FBVyxTQUFTLFdBQVc7Q0FBQyxDQUFDLENBQUMsS0FBSyxHQUFHO0FBQ3hHO0FBRU8sU0FBUyxjQUFjLFNBQXlCO0NBQ3RELE1BQU0sQ0FBQyxRQUFRLFNBQVMsWUFBWSxRQUFRLE1BQU0sR0FBRztDQUNyRCxJQUFJLENBQUMsVUFBVSxDQUFDLFdBQVcsQ0FBQyxVQUFVO0VBQ3JDLE1BQU0sSUFBSSxNQUFNLDJCQUEyQjtDQUM1QztDQUNBLE1BQU0sV0FBVyw4QkFBTyxpQkFBaUIsV0FBVyxPQUFPLEdBQUcsT0FBTyxLQUFLLFFBQVEsV0FBVyxDQUFDO0NBQzlGLFNBQVMsV0FBVyxPQUFPLEtBQUssU0FBUyxXQUFXLENBQUM7Q0FDckQsT0FBTyxPQUFPLE9BQU8sQ0FBQyxTQUFTLE9BQU8sT0FBTyxLQUFLLFVBQVUsV0FBVyxDQUFDLEdBQUcsU0FBUyxNQUFNLENBQUMsQ0FBQyxDQUFDLENBQUMsU0FBUyxNQUFNO0FBQzlHIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJlbmNyeXB0aW9uLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCBjcnlwdG8gZnJvbSAnbm9kZTpjcnlwdG8nO1xuXG5pbXBvcnQgeyBlbnYgfSBmcm9tICcuLi9lbnYnO1xuXG5jb25zdCBBTEdPUklUSE0gPSAnYWVzLTI1Ni1nY20nO1xuXG4vKiogRGVyaXZlcyBhIHN0YWJsZSAzMi1ieXRlIGtleSBmcm9tIHRoZSBhcHAgc2VjcmV0LiAqL1xuZnVuY3Rpb24gZ2V0S2V5KCk6IEJ1ZmZlciB7XG5cdHJldHVybiBjcnlwdG8uY3JlYXRlSGFzaCgnc2hhMjU2JykudXBkYXRlKGVudi5CRVRURVJfQVVUSF9TRUNSRVQpLmRpZ2VzdCgpO1xufVxuXG4vKipcbiAqIEVuY3J5cHRzIGEgc3RyaW5nIHdpdGggQUVTLTI1Ni1HQ00uIE91dHB1dCBmb3JtYXQgaXMgYGl2LnRhZy5jaXBoZXJ0ZXh0YCxcbiAqIGVhY2ggcGFydCBiYXNlNjR1cmwtZW5jb2RlZC4gVXNlIGZvciBzZWNyZXRzIHRoYXQgbXVzdCBiZSByZWFkYWJsZSBsYXRlclxuICogKGUuZy4gT0F1dGggdG9rZW5zKSwgdW5saWtlIG9uZS13YXkgaGFzaGluZy5cbiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGVuY3J5cHRTZWNyZXQocGxhaW50ZXh0OiBzdHJpbmcpOiBzdHJpbmcge1xuXHRjb25zdCBpdiA9IGNyeXB0by5yYW5kb21CeXRlcygxMik7XG5cdGNvbnN0IGNpcGhlciA9IGNyeXB0by5jcmVhdGVDaXBoZXJpdihBTEdPUklUSE0sIGdldEtleSgpLCBpdik7XG5cdGNvbnN0IGNpcGhlcnRleHQgPSBCdWZmZXIuY29uY2F0KFtjaXBoZXIudXBkYXRlKHBsYWludGV4dCwgJ3V0ZjgnKSwgY2lwaGVyLmZpbmFsKCldKTtcblx0Y29uc3QgdGFnID0gY2lwaGVyLmdldEF1dGhUYWcoKTtcblx0cmV0dXJuIFtpdi50b1N0cmluZygnYmFzZTY0dXJsJyksIHRhZy50b1N0cmluZygnYmFzZTY0dXJsJyksIGNpcGhlcnRleHQudG9TdHJpbmcoJ2Jhc2U2NHVybCcpXS5qb2luKCcuJyk7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiBkZWNyeXB0U2VjcmV0KHBheWxvYWQ6IHN0cmluZyk6IHN0cmluZyB7XG5cdGNvbnN0IFtpdlBhcnQsIHRhZ1BhcnQsIGRhdGFQYXJ0XSA9IHBheWxvYWQuc3BsaXQoJy4nKTtcblx0aWYgKCFpdlBhcnQgfHwgIXRhZ1BhcnQgfHwgIWRhdGFQYXJ0KSB7XG5cdFx0dGhyb3cgbmV3IEVycm9yKCdJbnZhbGlkIGVuY3J5cHRlZCBwYXlsb2FkJyk7XG5cdH1cblx0Y29uc3QgZGVjaXBoZXIgPSBjcnlwdG8uY3JlYXRlRGVjaXBoZXJpdihBTEdPUklUSE0sIGdldEtleSgpLCBCdWZmZXIuZnJvbShpdlBhcnQsICdiYXNlNjR1cmwnKSk7XG5cdGRlY2lwaGVyLnNldEF1dGhUYWcoQnVmZmVyLmZyb20odGFnUGFydCwgJ2Jhc2U2NHVybCcpKTtcblx0cmV0dXJuIEJ1ZmZlci5jb25jYXQoW2RlY2lwaGVyLnVwZGF0ZShCdWZmZXIuZnJvbShkYXRhUGFydCwgJ2Jhc2U2NHVybCcpKSwgZGVjaXBoZXIuZmluYWwoKV0pLnRvU3RyaW5nKCd1dGY4Jyk7XG59XG4iXSwiZmlsZSI6Ii9zcmMvdXRpbHMvZW5jcnlwdGlvbi50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL2VuY3J5cHRpb24udHMiLCIvc3JjL3V0aWxzL2VuY3J5cHRpb24udHMiLFtdXQ==

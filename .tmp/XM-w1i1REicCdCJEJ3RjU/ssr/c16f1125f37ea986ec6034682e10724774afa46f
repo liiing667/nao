@@ -1,0 +1,45 @@
+__vite_ssr_exportName__("toReadableText", () => { try { return toReadableText } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/attachments.ts", {"importedNames":["fileExtension","isBinaryDocument"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/services/pdf.ts", {"importedNames":["extractPdfText"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/services/workbook.ts", {"importedNames":["describeWorkbook"]});
+
+
+
+/**
+* Turns a file's bytes into something worth putting in a conversation, wherever it came from.
+*
+* PDFs go through text extraction, and an .xlsx comes back as an outline of its sheets rather
+* than their cells, which is what a reader needs before querying one. Every other binary format
+* is refused with an explanation: decoding a Parquet file as UTF-8 produces noise the model would
+* then reason about as if it meant something, which is worse than not reading the file at all.
+* @throws Error when the file has no text to offer.
+*/
+const toReadableText = async (name, data) => {
+	const extension = (0,__vite_ssr_import_0__.fileExtension)(name);
+	if (extension === "pdf") {
+		return (0,__vite_ssr_import_1__.extractPdfText)(data);
+	};
+	if (extension === "xlsx") {
+		return (0,__vite_ssr_import_2__.describeWorkbook)(data);
+	};
+	return decodeText(name, data);
+};
+const decodeText = (name, data) => {
+	if (!(0,__vite_ssr_import_0__.isBinaryDocument)(name)) {
+		if (data[0] === 255 && data[1] === 254) {
+			return new TextDecoder("utf-16le").decode(data.subarray(2));
+		};
+		if (data[0] === 254 && data[1] === 255) {
+			return new TextDecoder("utf-16be").decode(data.subarray(2));
+		};
+		if (!data.includes(0)) {
+			return data.toString("utf-8");
+		}
+	};
+	const extension = (0,__vite_ssr_import_0__.fileExtension)(name);
+	throw new Error(`${name} is not a text file${extension ? ` (.${extension})` : ""}, so its contents cannot be read into the conversation. Describe what you need from it and ask the user for a text export such as CSV, or parse it in a sandbox if one is available.`);
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBRUE7QUFDQTs7Ozs7Ozs7Ozs7OztBQVdPLE1BQU0saUJBQWlCLE9BQU8sTUFBYyxTQUFrQztDQUNwRixNQUFNLFlBQVksd0NBQWMsSUFBSTtDQUVwQyxJQUFJLGNBQWMsT0FBTztFQUN4QixPQUFPLHlDQUFlLElBQUk7Q0FDM0I7Q0FFQSxJQUFJLGNBQWMsUUFBUTtFQUN6QixPQUFPLDJDQUFpQixJQUFJO0NBQzdCO0NBRUEsT0FBTyxXQUFXLE1BQU0sSUFBSTtBQUM3QjtBQUVBLE1BQU0sY0FBYyxNQUFjLFNBQXlCO0NBQzFELElBQUksQ0FBQywyQ0FBaUIsSUFBSSxHQUFHO0VBQzVCLElBQUksS0FBSyxPQUFPLE9BQVEsS0FBSyxPQUFPLEtBQU07R0FDekMsT0FBTyxJQUFJLFlBQVksVUFBVSxDQUFDLENBQUMsT0FBTyxLQUFLLFNBQVMsQ0FBQyxDQUFDO0VBQzNEO0VBQ0EsSUFBSSxLQUFLLE9BQU8sT0FBUSxLQUFLLE9BQU8sS0FBTTtHQUN6QyxPQUFPLElBQUksWUFBWSxVQUFVLENBQUMsQ0FBQyxPQUFPLEtBQUssU0FBUyxDQUFDLENBQUM7RUFDM0Q7RUFDQSxJQUFJLENBQUMsS0FBSyxTQUFTLENBQUMsR0FBRztHQUN0QixPQUFPLEtBQUssU0FBUyxPQUFPO0VBQzdCO0NBQ0Q7Q0FFQSxNQUFNLFlBQVksd0NBQWMsSUFBSTtDQUNwQyxNQUFNLElBQUksTUFDVCxHQUFHLEtBQUsscUJBQXFCLFlBQVksTUFBTSxVQUFVLEtBQUssR0FBRyxxTEFDbEU7QUFDRCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiZmlsZS10ZXh0LnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGZpbGVFeHRlbnNpb24sIGlzQmluYXJ5RG9jdW1lbnQgfSBmcm9tICdAbmFvL3NoYXJlZC9hdHRhY2htZW50cyc7XG5cbmltcG9ydCB7IGV4dHJhY3RQZGZUZXh0IH0gZnJvbSAnLi9wZGYnO1xuaW1wb3J0IHsgZGVzY3JpYmVXb3JrYm9vayB9IGZyb20gJy4vd29ya2Jvb2snO1xuXG4vKipcbiAqIFR1cm5zIGEgZmlsZSdzIGJ5dGVzIGludG8gc29tZXRoaW5nIHdvcnRoIHB1dHRpbmcgaW4gYSBjb252ZXJzYXRpb24sIHdoZXJldmVyIGl0IGNhbWUgZnJvbS5cbiAqXG4gKiBQREZzIGdvIHRocm91Z2ggdGV4dCBleHRyYWN0aW9uLCBhbmQgYW4gLnhsc3ggY29tZXMgYmFjayBhcyBhbiBvdXRsaW5lIG9mIGl0cyBzaGVldHMgcmF0aGVyXG4gKiB0aGFuIHRoZWlyIGNlbGxzLCB3aGljaCBpcyB3aGF0IGEgcmVhZGVyIG5lZWRzIGJlZm9yZSBxdWVyeWluZyBvbmUuIEV2ZXJ5IG90aGVyIGJpbmFyeSBmb3JtYXRcbiAqIGlzIHJlZnVzZWQgd2l0aCBhbiBleHBsYW5hdGlvbjogZGVjb2RpbmcgYSBQYXJxdWV0IGZpbGUgYXMgVVRGLTggcHJvZHVjZXMgbm9pc2UgdGhlIG1vZGVsIHdvdWxkXG4gKiB0aGVuIHJlYXNvbiBhYm91dCBhcyBpZiBpdCBtZWFudCBzb21ldGhpbmcsIHdoaWNoIGlzIHdvcnNlIHRoYW4gbm90IHJlYWRpbmcgdGhlIGZpbGUgYXQgYWxsLlxuICogQHRocm93cyBFcnJvciB3aGVuIHRoZSBmaWxlIGhhcyBubyB0ZXh0IHRvIG9mZmVyLlxuICovXG5leHBvcnQgY29uc3QgdG9SZWFkYWJsZVRleHQgPSBhc3luYyAobmFtZTogc3RyaW5nLCBkYXRhOiBCdWZmZXIpOiBQcm9taXNlPHN0cmluZz4gPT4ge1xuXHRjb25zdCBleHRlbnNpb24gPSBmaWxlRXh0ZW5zaW9uKG5hbWUpO1xuXG5cdGlmIChleHRlbnNpb24gPT09ICdwZGYnKSB7XG5cdFx0cmV0dXJuIGV4dHJhY3RQZGZUZXh0KGRhdGEpO1xuXHR9XG5cblx0aWYgKGV4dGVuc2lvbiA9PT0gJ3hsc3gnKSB7XG5cdFx0cmV0dXJuIGRlc2NyaWJlV29ya2Jvb2soZGF0YSk7XG5cdH1cblxuXHRyZXR1cm4gZGVjb2RlVGV4dChuYW1lLCBkYXRhKTtcbn07XG5cbmNvbnN0IGRlY29kZVRleHQgPSAobmFtZTogc3RyaW5nLCBkYXRhOiBCdWZmZXIpOiBzdHJpbmcgPT4ge1xuXHRpZiAoIWlzQmluYXJ5RG9jdW1lbnQobmFtZSkpIHtcblx0XHRpZiAoZGF0YVswXSA9PT0gMHhmZiAmJiBkYXRhWzFdID09PSAweGZlKSB7XG5cdFx0XHRyZXR1cm4gbmV3IFRleHREZWNvZGVyKCd1dGYtMTZsZScpLmRlY29kZShkYXRhLnN1YmFycmF5KDIpKTtcblx0XHR9XG5cdFx0aWYgKGRhdGFbMF0gPT09IDB4ZmUgJiYgZGF0YVsxXSA9PT0gMHhmZikge1xuXHRcdFx0cmV0dXJuIG5ldyBUZXh0RGVjb2RlcigndXRmLTE2YmUnKS5kZWNvZGUoZGF0YS5zdWJhcnJheSgyKSk7XG5cdFx0fVxuXHRcdGlmICghZGF0YS5pbmNsdWRlcygwKSkge1xuXHRcdFx0cmV0dXJuIGRhdGEudG9TdHJpbmcoJ3V0Zi04Jyk7XG5cdFx0fVxuXHR9XG5cblx0Y29uc3QgZXh0ZW5zaW9uID0gZmlsZUV4dGVuc2lvbihuYW1lKTtcblx0dGhyb3cgbmV3IEVycm9yKFxuXHRcdGAke25hbWV9IGlzIG5vdCBhIHRleHQgZmlsZSR7ZXh0ZW5zaW9uID8gYCAoLiR7ZXh0ZW5zaW9ufSlgIDogJyd9LCBzbyBpdHMgY29udGVudHMgY2Fubm90IGJlIHJlYWQgaW50byB0aGUgY29udmVyc2F0aW9uLiBEZXNjcmliZSB3aGF0IHlvdSBuZWVkIGZyb20gaXQgYW5kIGFzayB0aGUgdXNlciBmb3IgYSB0ZXh0IGV4cG9ydCBzdWNoIGFzIENTViwgb3IgcGFyc2UgaXQgaW4gYSBzYW5kYm94IGlmIG9uZSBpcyBhdmFpbGFibGUuYCxcblx0KTtcbn07XG4iXSwiZmlsZSI6Ii9zcmMvc2VydmljZXMvZmlsZS10ZXh0LnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL2ZpbGUtdGV4dC50cyIsIi9zcmMvc2VydmljZXMvZmlsZS10ZXh0LnRzIixbXV0=

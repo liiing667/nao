@@ -47,7 +47,8 @@ import { trpc } from '@/main';
 import { useBreakoutStyle } from '@/hooks/use-breakout-width';
 import { useChatId } from '@/hooks/use-chat-id';
 import { MAP_STYLE_OPTIONS, useMapStyle } from '@/hooks/use-map-style';
-import { useSourceQuery } from '@/hooks/use-source-query';
+import { usePinnedToolCallId, useSourceQuery } from '@/hooks/use-source-query';
+import { EvidenceInvalidatedNotice } from './evidence-invalidated-notice';
 import { useStoryIds } from '@/hooks/use-story-ids';
 import { useAgentMessagesGetter, useOptionalAgentContext } from '@/contexts/agent.provider';
 import { useSidePanelActions } from '@/contexts/side-panel';
@@ -66,7 +67,11 @@ export const DisplayMapToolCall = ({
 	const queryClient = useQueryClient();
 	const { open: openSidePanel, getState: getSidePanelState } = useSidePanelActions();
 	const config = state !== 'input-streaming' ? input : undefined;
-	const { sourceQuery, sourceData, isLoadingRows } = useSourceQuery(config?.query_id);
+	const pinnedToolCallId = usePinnedToolCallId(config?.query_id);
+	const { sourceQuery, sourceData, isLoadingRows, isInvalidated } = useSourceQuery(
+		config?.query_id,
+		pinnedToolCallId,
+	);
 	const [viewMode, setViewMode] = useState<MapViewMode>('map');
 	const [isEditOpen, setIsEditOpen] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
@@ -228,6 +233,9 @@ export const DisplayMapToolCall = ({
 	}
 
 	if (!sourceData) {
+		if (isInvalidated) {
+			return <EvidenceInvalidatedNotice queryId={config?.query_id} />;
+		}
 		return (
 			<div className='my-2 text-foreground/50 text-sm'>
 				Could not display the map because the data is missing.

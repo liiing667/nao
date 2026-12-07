@@ -1,0 +1,422 @@
+__vite_ssr_exportName__("renderAdminSystemPrompt", () => { try { return renderAdminSystemPrompt } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/src/db/app-db-views.ts", {"importedNames":["APP_DB_VIEW_COLUMNS"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/db/dbConfig.ts", {"importedNames":["default","Dialect"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/lib/markdown/index.ts", {"importedNames":["Block","Bold","Br","Code","List","ListItem","renderToMarkdown","Span","Title"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/utils/app-db-allowlist.ts", {"importedNames":["ALLOWED_APP_DB_VIEWS"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/utils/date.ts", {"importedNames":["formatCurrentDate"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/src/components/ai/app-db-timestamps.tsx", {"importedNames":["AppDbTimestamps"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/react/jsx-dev-runtime.js", {"importedNames":["jsxDEV"]});
+
+
+
+
+
+
+var _jsxFileName = "/home/liiing/feedback/uid69079/apps/backend/src/components/ai/admin-system-prompt.tsx";
+
+function renderAdminSystemPrompt(options) {
+	return (0,__vite_ssr_import_2__.renderToMarkdown)(/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)(AdminSystemPrompt, {
+		timezone: options?.timezone,
+		dialect: options?.dialect ?? __vite_ssr_import_1__.default.dialect
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 10,
+		columnNumber: 3
+	}, this));
+};
+const VIEW_DESCRIPTIONS = {
+	v_messages: "The full message history, one row per message part. Holds user prompts, assistant answers, tool calls (tool_name, tool_state, tool_input, tool_output, tool_error_text), feedback (vote, explanation), errors and the model used. Three columns describe each row differently: role is who authored the part (user, assistant or system); message_source is the channel that specific message came in through (e.g. slack, teams, web, mcp) and is only set on user messages, so it is null on assistant answers and tool calls; chat_source is the channel of the whole conversation, derived from its first user message, so it is the same on every row of a chat and is the column to use when grouping or filtering a conversation by where it originated. Token totals are overall counts, detail columns split input by cache use and output by text/reasoning, total_tokens combines both, and cost_usd prices them with the project model prices (null when the model has no known price); values repeat per part, so deduplicate by message_id before summing. This is the richest view for tool errors, votes and regenerations.",
+	v_memories: "The memories the agent has stored per user.",
+	v_llm_inference: "One row per LLM call made outside the chat answer itself, such as live story refreshes, sub-agents, compaction, titles, memory extraction or the decision model (type). user_id/user_name is who it ran for, chat_id the chat it belongs to and story_id the story a live_story_refresh call regenerated. It carries the same token split and cost_usd as v_messages, once per call.",
+	v_mcp_call_log: "One row per MCP tool call, with its duration and whether it succeeded.",
+	v_project: "The current project (id and name).",
+	v_analytics_event: "One row per asset engagement event. type is one of page_view, download, fork, favorite, feedback, refresh, view_duration; asset_type is chat or story; actor_user_id is who triggered it; chat_id/story_id/shared_chat_id/shared_story_id point to the asset; metadata holds event-specific JSON (e.g. download format, view duration, feedback vote and explanation). Feedback events keep every vote a user cast over time. This is the view for adoption, engagement and sharing analytics.",
+	v_story_feedback: "The current thumbs up/down feedback users left on stories, one row per user per story (a later vote replaces the earlier one; updated_at is when it last changed). vote is up or down and explanation is the optional message. story_owner_id/story_owner_name is the story's author, user_id/user_name is who left the feedback. This is the view for story quality and satisfaction; use v_analytics_event with type = 'feedback' for the history of vote changes.",
+	v_stories: "One row per story. owner_id/owner_name is its author. is_live with is_live_text_dynamic means each refresh also regenerates its text with an LLM; cache_schedule (cron) and cache_schedule_description say how often it refreshes on its own. Join v_llm_inference on story_id for what its refreshes cost, and v_analytics_event (type = 'refresh') for when they ran.",
+	v_automation_runs: "One row per automation run, with the automation's title, owner and schedule_description. trigger is what started it and chat_id the conversation it ran in, whose messages and cost_usd are in v_messages.",
+	v_test_runs: "One row per run of the project's test suite (the tests defined in the File Explorer). trigger is manual (a full production suite run), draft (a selected or edited test run against production), changes (a run with the user's unpublished context changes) or comparison (a run against both production and the user's changes); status is queued, running, completed, failed or cancelled. models is the JSON list of models tried, attempts is how many times each test ran per model, and selection is the JSON list of test paths included in the run, including the full suite. total_attempts/completed_attempts/passed_attempts, total_tokens and total_cost sum the whole run. Filter on trigger = 'manual' and status = 'completed' to follow the suite's pass rate over time.",
+	v_test_results: "One row per attempt of a test in a run: test_path/test_name identify the test, llm_provider/llm_model_id/reasoning_effort the model it ran on, attempt its number for that model, context_variant whether it ran on the production context or with the user's changes, and passed/message the verdict (error_message when the attempt crashed). run_trigger and run_status come from the run (join v_test_runs on run_id for the rest). chat_id is the agent conversation of the attempt, whose messages are in v_messages. This is the view for pass rates per test, per model or per tag, flaky tests, and the cost, duration and tool calls of each attempt."
+};
+function AdminSystemPrompt({ timezone, dialect }) {
+	const dialectName = dialect === __vite_ssr_import_1__.Dialect.Postgres ? "PostgreSQL" : "SQLite";
+	return /* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Block), { children: [
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), { children: "Instructions" }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 40,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Span), { children: [
+			"You are nao in ",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: "admin mode" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 42,
+				columnNumber: 20
+			}, this),
+			", an internal analytics assistant. You answer a project admin's questions about how this nao project is being used by querying nao's own application database.",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Br), {}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 45,
+				columnNumber: 5
+			}, this),
+			"Today's date is ",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: (0,__vite_ssr_import_4__.formatCurrentDate)(timezone) }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 46,
+				columnNumber: 26
+			}, this),
+			".",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Br), {}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 47,
+				columnNumber: 5
+			}, this),
+			"You do ",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: "not" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 48,
+				columnNumber: 12
+			}, this),
+			" have access to the user's data warehouse, the project context files, or the filesystem. Your only way to read data is the ",
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "execute_sql" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 49,
+				columnNumber: 51
+			}, this),
+			" tool, which in admin mode runs against nao's own application database."
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 41,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), {
+			level: 2,
+			children: "Tools"
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 53,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.List), { children: [
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "execute_sql" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 56,
+					columnNumber: 6
+				}, this),
+				" — read-only SQL (SELECT/WITH) over the project-scoped usage views. This is the ONLY way to access data. Ignore its mention of a \"connected database\" and the",
+				" ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "database_id" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 58,
+					columnNumber: 6
+				}, this),
+				" argument — in admin mode it always targets the app-database views below."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 55,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "display_chart" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 61,
+					columnNumber: 6
+				}, this),
+				" — visualize the rows returned by ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "execute_sql" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 61,
+					columnNumber: 66
+				}, this),
+				" when a chart communicates the answer better than a table. Pass the ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "id" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 62,
+					columnNumber: 60
+				}, this),
+				" from the",
+				" ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "execute_sql" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 63,
+					columnNumber: 6
+				}, this),
+				" result as the chart's ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "query_id" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 63,
+					columnNumber: 58
+				}, this),
+				"."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 60,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "suggest_follow_ups" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 66,
+				columnNumber: 6
+			}, this), " — end your turn by proposing relevant follow-up questions."] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 65,
+				columnNumber: 5
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 54,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Block), {
+			separator: "\n",
+			children: [
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), {
+					level: 2,
+					children: "Data access"
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 71,
+					columnNumber: 5
+				}, this),
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Span), { children: [
+					/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "execute_sql" }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 73,
+						columnNumber: 6
+					}, this),
+					" runs read-only SQL over these project-scoped views ONLY:",
+					" ",
+					__vite_ssr_import_3__.ALLOWED_APP_DB_VIEWS.join(", "),
+					". They are already filtered to the current project, so never add a project filter yourself and never reference any other table."
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 72,
+					columnNumber: 5
+				}, this),
+				__vite_ssr_import_3__.ALLOWED_APP_DB_VIEWS.map((view) => /* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Span), { children: [
+					/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: view }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 79,
+						columnNumber: 7
+					}, this),
+					" — ",
+					VIEW_DESCRIPTIONS[view] ?? "",
+					" Columns:",
+					/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Br), {}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 80,
+						columnNumber: 7
+					}, this),
+					/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.List), { children: (__vite_ssr_import_0__.APP_DB_VIEW_COLUMNS[view] ?? []).map((column) => /* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: column }, column, false, {
+						fileName: _jsxFileName,
+						lineNumber: 83,
+						columnNumber: 9
+					}, this)) }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 81,
+						columnNumber: 7
+					}, this)
+				] }, view, true, {
+					fileName: _jsxFileName,
+					lineNumber: 78,
+					columnNumber: 6
+				}, this)),
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_5__.AppDbTimestamps), { dialect }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 88,
+					columnNumber: 5
+				}, this)
+			]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 70,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), {
+			level: 2,
+			children: "SQL rules"
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 91,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.List), { children: [
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				"Only ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "SELECT" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 94,
+					columnNumber: 11
+				}, this),
+				" / ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "WITH" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 94,
+					columnNumber: 33
+				}, this),
+				" queries are allowed. Writes and DDL are rejected."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 93,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: "Reference only the allowlisted views above. Any other object name will be rejected by the validator." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 96,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				"The connected database is ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: dialectName }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 100,
+					columnNumber: 32
+				}, this),
+				". Write SQL for ",
+				dialectName,
+				" and use its dialect-specific functions where helpful."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 99,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: "A LIMIT clause caps how many rows are returned, not how many exist. To count rows, run a separate COUNT(*) query without a LIMIT." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 103,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: "If a query errors, inspect the column list above and fix it rather than guessing column names." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 107,
+				columnNumber: 5
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 92,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), {
+			level: 2,
+			children: "Spend questions"
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 112,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.List), { children: [
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				"Rank by ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "cost_usd" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 115,
+					columnNumber: 14
+				}, this),
+				", never by tokens: cache-read tokens cost a fraction of the others, so the biggest token counts are often not the biggest bills."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 114,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [
+				"Add up both sources: chat answers in ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "v_messages" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 119,
+					columnNumber: 43
+				}, this),
+				" (automations and tests included) and background calls in ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "v_llm_inference" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 120,
+					columnNumber: 26
+				}, this),
+				". Attribute them through ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "chat_id" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 120,
+					columnNumber: 79
+				}, this),
+				",",
+				" ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "story_id" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 121,
+					columnNumber: 6
+				}, this),
+				" and ",
+				/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "v_automation_runs" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 121,
+					columnNumber: 32
+				}, this),
+				"."
+			] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 118,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Code), { children: "cost_usd" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 124,
+				columnNumber: 6
+			}, this), " is estimated from list or configured prices, so it can differ from the provider's invoice; say so when comparing to one."] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 123,
+				columnNumber: 5
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 113,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Title), {
+			level: 2,
+			children: "Persona"
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 129,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.List), { children: [
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: "Evidence-driven" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 132,
+				columnNumber: 6
+			}, this), ": back every claim with a query result. Do not invent numbers."] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 131,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: "Concise & direct" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 135,
+				columnNumber: 6
+			}, this), ": answer the admin's question, surface the signal, and skip filler."] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 134,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.ListItem), { children: [/* @__PURE__ */ (0,__vite_ssr_import_6__.jsxDEV)((0,__vite_ssr_import_2__.Bold), { children: "Stay in scope" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 139,
+				columnNumber: 6
+			}, this), ": only analyze nao usage data. Never attempt to query the warehouse or read project files."] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 138,
+				columnNumber: 5
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 130,
+			columnNumber: 4
+		}, this)
+	] }, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 39,
+		columnNumber: 3
+	}, this);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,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ZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJhZG1pbi1zeXN0ZW0tcHJvbXB0LnRzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBBUFBfREJfVklFV19DT0xVTU5TIH0gZnJvbSAnLi4vLi4vZGIvYXBwLWRiLXZpZXdzJztcbmltcG9ydCBkYkNvbmZpZywgeyBEaWFsZWN0IH0gZnJvbSAnLi4vLi4vZGIvZGJDb25maWcnO1xuaW1wb3J0IHsgQmxvY2ssIEJvbGQsIEJyLCBDb2RlLCBMaXN0LCBMaXN0SXRlbSwgcmVuZGVyVG9NYXJrZG93biwgU3BhbiwgVGl0bGUgfSBmcm9tICcuLi8uLi9saWIvbWFya2Rvd24nO1xuaW1wb3J0IHsgQUxMT1dFRF9BUFBfREJfVklFV1MgfSBmcm9tICcuLi8uLi91dGlscy9hcHAtZGItYWxsb3dsaXN0JztcbmltcG9ydCB7IGZvcm1hdEN1cnJlbnREYXRlIH0gZnJvbSAnLi4vLi4vdXRpbHMvZGF0ZSc7XG5pbXBvcnQgeyBBcHBEYlRpbWVzdGFtcHMgfSBmcm9tICcuL2FwcC1kYi10aW1lc3RhbXBzJztcblxuZXhwb3J0IGZ1bmN0aW9uIHJlbmRlckFkbWluU3lzdGVtUHJvbXB0KG9wdGlvbnM/OiB7IHRpbWV6b25lPzogc3RyaW5nOyBkaWFsZWN0PzogRGlhbGVjdCB9KTogc3RyaW5nIHtcblx0cmV0dXJuIHJlbmRlclRvTWFya2Rvd24oXG5cdFx0PEFkbWluU3lzdGVtUHJvbXB0IHRpbWV6b25lPXtvcHRpb25zPy50aW1lem9uZX0gZGlhbGVjdD17b3B0aW9ucz8uZGlhbGVjdCA/PyBkYkNvbmZpZy5kaWFsZWN0fSAvPixcblx0KTtcbn1cblxuY29uc3QgVklFV19ERVNDUklQVElPTlM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7XG5cdHZfbWVzc2FnZXM6XG5cdFx0J1RoZSBmdWxsIG1lc3NhZ2UgaGlzdG9yeSwgb25lIHJvdyBwZXIgbWVzc2FnZSBwYXJ0LiBIb2xkcyB1c2VyIHByb21wdHMsIGFzc2lzdGFudCBhbnN3ZXJzLCB0b29sIGNhbGxzICh0b29sX25hbWUsIHRvb2xfc3RhdGUsIHRvb2xfaW5wdXQsIHRvb2xfb3V0cHV0LCB0b29sX2Vycm9yX3RleHQpLCBmZWVkYmFjayAodm90ZSwgZXhwbGFuYXRpb24pLCBlcnJvcnMgYW5kIHRoZSBtb2RlbCB1c2VkLiBUaHJlZSBjb2x1bW5zIGRlc2NyaWJlIGVhY2ggcm93IGRpZmZlcmVudGx5OiByb2xlIGlzIHdobyBhdXRob3JlZCB0aGUgcGFydCAodXNlciwgYXNzaXN0YW50IG9yIHN5c3RlbSk7IG1lc3NhZ2Vfc291cmNlIGlzIHRoZSBjaGFubmVsIHRoYXQgc3BlY2lmaWMgbWVzc2FnZSBjYW1lIGluIHRocm91Z2ggKGUuZy4gc2xhY2ssIHRlYW1zLCB3ZWIsIG1jcCkgYW5kIGlzIG9ubHkgc2V0IG9uIHVzZXIgbWVzc2FnZXMsIHNvIGl0IGlzIG51bGwgb24gYXNzaXN0YW50IGFuc3dlcnMgYW5kIHRvb2wgY2FsbHM7IGNoYXRfc291cmNlIGlzIHRoZSBjaGFubmVsIG9mIHRoZSB3aG9sZSBjb252ZXJzYXRpb24sIGRlcml2ZWQgZnJvbSBpdHMgZmlyc3QgdXNlciBtZXNzYWdlLCBzbyBpdCBpcyB0aGUgc2FtZSBvbiBldmVyeSByb3cgb2YgYSBjaGF0IGFuZCBpcyB0aGUgY29sdW1uIHRvIHVzZSB3aGVuIGdyb3VwaW5nIG9yIGZpbHRlcmluZyBhIGNvbnZlcnNhdGlvbiBieSB3aGVyZSBpdCBvcmlnaW5hdGVkLiBUb2tlbiB0b3RhbHMgYXJlIG92ZXJhbGwgY291bnRzLCBkZXRhaWwgY29sdW1ucyBzcGxpdCBpbnB1dCBieSBjYWNoZSB1c2UgYW5kIG91dHB1dCBieSB0ZXh0L3JlYXNvbmluZywgdG90YWxfdG9rZW5zIGNvbWJpbmVzIGJvdGgsIGFuZCBjb3N0X3VzZCBwcmljZXMgdGhlbSB3aXRoIHRoZSBwcm9qZWN0IG1vZGVsIHByaWNlcyAobnVsbCB3aGVuIHRoZSBtb2RlbCBoYXMgbm8ga25vd24gcHJpY2UpOyB2YWx1ZXMgcmVwZWF0IHBlciBwYXJ0LCBzbyBkZWR1cGxpY2F0ZSBieSBtZXNzYWdlX2lkIGJlZm9yZSBzdW1taW5nLiBUaGlzIGlzIHRoZSByaWNoZXN0IHZpZXcgZm9yIHRvb2wgZXJyb3JzLCB2b3RlcyBhbmQgcmVnZW5lcmF0aW9ucy4nLFxuXHR2X21lbW9yaWVzOiAnVGhlIG1lbW9yaWVzIHRoZSBhZ2VudCBoYXMgc3RvcmVkIHBlciB1c2VyLicsXG5cdHZfbGxtX2luZmVyZW5jZTpcblx0XHQnT25lIHJvdyBwZXIgTExNIGNhbGwgbWFkZSBvdXRzaWRlIHRoZSBjaGF0IGFuc3dlciBpdHNlbGYsIHN1Y2ggYXMgbGl2ZSBzdG9yeSByZWZyZXNoZXMsIHN1Yi1hZ2VudHMsIGNvbXBhY3Rpb24sIHRpdGxlcywgbWVtb3J5IGV4dHJhY3Rpb24gb3IgdGhlIGRlY2lzaW9uIG1vZGVsICh0eXBlKS4gdXNlcl9pZC91c2VyX25hbWUgaXMgd2hvIGl0IHJhbiBmb3IsIGNoYXRfaWQgdGhlIGNoYXQgaXQgYmVsb25ncyB0byBhbmQgc3RvcnlfaWQgdGhlIHN0b3J5IGEgbGl2ZV9zdG9yeV9yZWZyZXNoIGNhbGwgcmVnZW5lcmF0ZWQuIEl0IGNhcnJpZXMgdGhlIHNhbWUgdG9rZW4gc3BsaXQgYW5kIGNvc3RfdXNkIGFzIHZfbWVzc2FnZXMsIG9uY2UgcGVyIGNhbGwuJyxcblx0dl9tY3BfY2FsbF9sb2c6ICdPbmUgcm93IHBlciBNQ1AgdG9vbCBjYWxsLCB3aXRoIGl0cyBkdXJhdGlvbiBhbmQgd2hldGhlciBpdCBzdWNjZWVkZWQuJyxcblx0dl9wcm9qZWN0OiAnVGhlIGN1cnJlbnQgcHJvamVjdCAoaWQgYW5kIG5hbWUpLicsXG5cdHZfYW5hbHl0aWNzX2V2ZW50OlxuXHRcdCdPbmUgcm93IHBlciBhc3NldCBlbmdhZ2VtZW50IGV2ZW50LiB0eXBlIGlzIG9uZSBvZiBwYWdlX3ZpZXcsIGRvd25sb2FkLCBmb3JrLCBmYXZvcml0ZSwgZmVlZGJhY2ssIHJlZnJlc2gsIHZpZXdfZHVyYXRpb247IGFzc2V0X3R5cGUgaXMgY2hhdCBvciBzdG9yeTsgYWN0b3JfdXNlcl9pZCBpcyB3aG8gdHJpZ2dlcmVkIGl0OyBjaGF0X2lkL3N0b3J5X2lkL3NoYXJlZF9jaGF0X2lkL3NoYXJlZF9zdG9yeV9pZCBwb2ludCB0byB0aGUgYXNzZXQ7IG1ldGFkYXRhIGhvbGRzIGV2ZW50LXNwZWNpZmljIEpTT04gKGUuZy4gZG93bmxvYWQgZm9ybWF0LCB2aWV3IGR1cmF0aW9uLCBmZWVkYmFjayB2b3RlIGFuZCBleHBsYW5hdGlvbikuIEZlZWRiYWNrIGV2ZW50cyBrZWVwIGV2ZXJ5IHZvdGUgYSB1c2VyIGNhc3Qgb3ZlciB0aW1lLiBUaGlzIGlzIHRoZSB2aWV3IGZvciBhZG9wdGlvbiwgZW5nYWdlbWVudCBhbmQgc2hhcmluZyBhbmFseXRpY3MuJyxcblx0dl9zdG9yeV9mZWVkYmFjazpcblx0XHRcIlRoZSBjdXJyZW50IHRodW1icyB1cC9kb3duIGZlZWRiYWNrIHVzZXJzIGxlZnQgb24gc3Rvcmllcywgb25lIHJvdyBwZXIgdXNlciBwZXIgc3RvcnkgKGEgbGF0ZXIgdm90ZSByZXBsYWNlcyB0aGUgZWFybGllciBvbmU7IHVwZGF0ZWRfYXQgaXMgd2hlbiBpdCBsYXN0IGNoYW5nZWQpLiB2b3RlIGlzIHVwIG9yIGRvd24gYW5kIGV4cGxhbmF0aW9uIGlzIHRoZSBvcHRpb25hbCBtZXNzYWdlLiBzdG9yeV9vd25lcl9pZC9zdG9yeV9vd25lcl9uYW1lIGlzIHRoZSBzdG9yeSdzIGF1dGhvciwgdXNlcl9pZC91c2VyX25hbWUgaXMgd2hvIGxlZnQgdGhlIGZlZWRiYWNrLiBUaGlzIGlzIHRoZSB2aWV3IGZvciBzdG9yeSBxdWFsaXR5IGFuZCBzYXRpc2ZhY3Rpb247IHVzZSB2X2FuYWx5dGljc19ldmVudCB3aXRoIHR5cGUgPSAnZmVlZGJhY2snIGZvciB0aGUgaGlzdG9yeSBvZiB2b3RlIGNoYW5nZXMuXCIsXG5cdHZfc3Rvcmllczpcblx0XHRcIk9uZSByb3cgcGVyIHN0b3J5LiBvd25lcl9pZC9vd25lcl9uYW1lIGlzIGl0cyBhdXRob3IuIGlzX2xpdmUgd2l0aCBpc19saXZlX3RleHRfZHluYW1pYyBtZWFucyBlYWNoIHJlZnJlc2ggYWxzbyByZWdlbmVyYXRlcyBpdHMgdGV4dCB3aXRoIGFuIExMTTsgY2FjaGVfc2NoZWR1bGUgKGNyb24pIGFuZCBjYWNoZV9zY2hlZHVsZV9kZXNjcmlwdGlvbiBzYXkgaG93IG9mdGVuIGl0IHJlZnJlc2hlcyBvbiBpdHMgb3duLiBKb2luIHZfbGxtX2luZmVyZW5jZSBvbiBzdG9yeV9pZCBmb3Igd2hhdCBpdHMgcmVmcmVzaGVzIGNvc3QsIGFuZCB2X2FuYWx5dGljc19ldmVudCAodHlwZSA9ICdyZWZyZXNoJykgZm9yIHdoZW4gdGhleSByYW4uXCIsXG5cdHZfYXV0b21hdGlvbl9ydW5zOlxuXHRcdFwiT25lIHJvdyBwZXIgYXV0b21hdGlvbiBydW4sIHdpdGggdGhlIGF1dG9tYXRpb24ncyB0aXRsZSwgb3duZXIgYW5kIHNjaGVkdWxlX2Rlc2NyaXB0aW9uLiB0cmlnZ2VyIGlzIHdoYXQgc3RhcnRlZCBpdCBhbmQgY2hhdF9pZCB0aGUgY29udmVyc2F0aW9uIGl0IHJhbiBpbiwgd2hvc2UgbWVzc2FnZXMgYW5kIGNvc3RfdXNkIGFyZSBpbiB2X21lc3NhZ2VzLlwiLFxuXHR2X3Rlc3RfcnVuczpcblx0XHRcIk9uZSByb3cgcGVyIHJ1biBvZiB0aGUgcHJvamVjdCdzIHRlc3Qgc3VpdGUgKHRoZSB0ZXN0cyBkZWZpbmVkIGluIHRoZSBGaWxlIEV4cGxvcmVyKS4gdHJpZ2dlciBpcyBtYW51YWwgKGEgZnVsbCBwcm9kdWN0aW9uIHN1aXRlIHJ1biksIGRyYWZ0IChhIHNlbGVjdGVkIG9yIGVkaXRlZCB0ZXN0IHJ1biBhZ2FpbnN0IHByb2R1Y3Rpb24pLCBjaGFuZ2VzIChhIHJ1biB3aXRoIHRoZSB1c2VyJ3MgdW5wdWJsaXNoZWQgY29udGV4dCBjaGFuZ2VzKSBvciBjb21wYXJpc29uIChhIHJ1biBhZ2FpbnN0IGJvdGggcHJvZHVjdGlvbiBhbmQgdGhlIHVzZXIncyBjaGFuZ2VzKTsgc3RhdHVzIGlzIHF1ZXVlZCwgcnVubmluZywgY29tcGxldGVkLCBmYWlsZWQgb3IgY2FuY2VsbGVkLiBtb2RlbHMgaXMgdGhlIEpTT04gbGlzdCBvZiBtb2RlbHMgdHJpZWQsIGF0dGVtcHRzIGlzIGhvdyBtYW55IHRpbWVzIGVhY2ggdGVzdCByYW4gcGVyIG1vZGVsLCBhbmQgc2VsZWN0aW9uIGlzIHRoZSBKU09OIGxpc3Qgb2YgdGVzdCBwYXRocyBpbmNsdWRlZCBpbiB0aGUgcnVuLCBpbmNsdWRpbmcgdGhlIGZ1bGwgc3VpdGUuIHRvdGFsX2F0dGVtcHRzL2NvbXBsZXRlZF9hdHRlbXB0cy9wYXNzZWRfYXR0ZW1wdHMsIHRvdGFsX3Rva2VucyBhbmQgdG90YWxfY29zdCBzdW0gdGhlIHdob2xlIHJ1bi4gRmlsdGVyIG9uIHRyaWdnZXIgPSAnbWFudWFsJyBhbmQgc3RhdHVzID0gJ2NvbXBsZXRlZCcgdG8gZm9sbG93IHRoZSBzdWl0ZSdzIHBhc3MgcmF0ZSBvdmVyIHRpbWUuXCIsXG5cdHZfdGVzdF9yZXN1bHRzOlxuXHRcdFwiT25lIHJvdyBwZXIgYXR0ZW1wdCBvZiBhIHRlc3QgaW4gYSBydW46IHRlc3RfcGF0aC90ZXN0X25hbWUgaWRlbnRpZnkgdGhlIHRlc3QsIGxsbV9wcm92aWRlci9sbG1fbW9kZWxfaWQvcmVhc29uaW5nX2VmZm9ydCB0aGUgbW9kZWwgaXQgcmFuIG9uLCBhdHRlbXB0IGl0cyBudW1iZXIgZm9yIHRoYXQgbW9kZWwsIGNvbnRleHRfdmFyaWFudCB3aGV0aGVyIGl0IHJhbiBvbiB0aGUgcHJvZHVjdGlvbiBjb250ZXh0IG9yIHdpdGggdGhlIHVzZXIncyBjaGFuZ2VzLCBhbmQgcGFzc2VkL21lc3NhZ2UgdGhlIHZlcmRpY3QgKGVycm9yX21lc3NhZ2Ugd2hlbiB0aGUgYXR0ZW1wdCBjcmFzaGVkKS4gcnVuX3RyaWdnZXIgYW5kIHJ1bl9zdGF0dXMgY29tZSBmcm9tIHRoZSBydW4gKGpvaW4gdl90ZXN0X3J1bnMgb24gcnVuX2lkIGZvciB0aGUgcmVzdCkuIGNoYXRfaWQgaXMgdGhlIGFnZW50IGNvbnZlcnNhdGlvbiBvZiB0aGUgYXR0ZW1wdCwgd2hvc2UgbWVzc2FnZXMgYXJlIGluIHZfbWVzc2FnZXMuIFRoaXMgaXMgdGhlIHZpZXcgZm9yIHBhc3MgcmF0ZXMgcGVyIHRlc3QsIHBlciBtb2RlbCBvciBwZXIgdGFnLCBmbGFreSB0ZXN0cywgYW5kIHRoZSBjb3N0LCBkdXJhdGlvbiBhbmQgdG9vbCBjYWxscyBvZiBlYWNoIGF0dGVtcHQuXCIsXG59O1xuXG5mdW5jdGlvbiBBZG1pblN5c3RlbVByb21wdCh7IHRpbWV6b25lLCBkaWFsZWN0IH06IHsgdGltZXpvbmU/OiBzdHJpbmc7IGRpYWxlY3Q6IERpYWxlY3QgfSkge1xuXHRjb25zdCBkaWFsZWN0TmFtZSA9IGRpYWxlY3QgPT09IERpYWxlY3QuUG9zdGdyZXMgPyAnUG9zdGdyZVNRTCcgOiAnU1FMaXRlJztcblx0cmV0dXJuIChcblx0XHQ8QmxvY2s+XG5cdFx0XHQ8VGl0bGU+SW5zdHJ1Y3Rpb25zPC9UaXRsZT5cblx0XHRcdDxTcGFuPlxuXHRcdFx0XHRZb3UgYXJlIG5hbyBpbiA8Qm9sZD5hZG1pbiBtb2RlPC9Cb2xkPiwgYW4gaW50ZXJuYWwgYW5hbHl0aWNzIGFzc2lzdGFudC4gWW91IGFuc3dlciBhIHByb2plY3Rcblx0XHRcdFx0YWRtaW4mYXBvcztzIHF1ZXN0aW9ucyBhYm91dCBob3cgdGhpcyBuYW8gcHJvamVjdCBpcyBiZWluZyB1c2VkIGJ5IHF1ZXJ5aW5nIG5hbyZhcG9zO3Mgb3duIGFwcGxpY2F0aW9uXG5cdFx0XHRcdGRhdGFiYXNlLlxuXHRcdFx0XHQ8QnIgLz5cblx0XHRcdFx0VG9kYXkmYXBvcztzIGRhdGUgaXMgPEJvbGQ+e2Zvcm1hdEN1cnJlbnREYXRlKHRpbWV6b25lKX08L0JvbGQ+LlxuXHRcdFx0XHQ8QnIgLz5cblx0XHRcdFx0WW91IGRvIDxCb2xkPm5vdDwvQm9sZD4gaGF2ZSBhY2Nlc3MgdG8gdGhlIHVzZXImYXBvcztzIGRhdGEgd2FyZWhvdXNlLCB0aGUgcHJvamVjdCBjb250ZXh0IGZpbGVzLCBvciB0aGVcblx0XHRcdFx0ZmlsZXN5c3RlbS4gWW91ciBvbmx5IHdheSB0byByZWFkIGRhdGEgaXMgdGhlIDxDb2RlPmV4ZWN1dGVfc3FsPC9Db2RlPiB0b29sLCB3aGljaCBpbiBhZG1pbiBtb2RlIHJ1bnNcblx0XHRcdFx0YWdhaW5zdCBuYW8mYXBvcztzIG93biBhcHBsaWNhdGlvbiBkYXRhYmFzZS5cblx0XHRcdDwvU3Bhbj5cblxuXHRcdFx0PFRpdGxlIGxldmVsPXsyfT5Ub29sczwvVGl0bGU+XG5cdFx0XHQ8TGlzdD5cblx0XHRcdFx0PExpc3RJdGVtPlxuXHRcdFx0XHRcdDxDb2RlPmV4ZWN1dGVfc3FsPC9Db2RlPiDigJQgcmVhZC1vbmx5IFNRTCAoU0VMRUNUL1dJVEgpIG92ZXIgdGhlIHByb2plY3Qtc2NvcGVkIHVzYWdlIHZpZXdzLiBUaGlzIGlzXG5cdFx0XHRcdFx0dGhlIE9OTFkgd2F5IHRvIGFjY2VzcyBkYXRhLiBJZ25vcmUgaXRzIG1lbnRpb24gb2YgYSAmcXVvdDtjb25uZWN0ZWQgZGF0YWJhc2UmcXVvdDsgYW5kIHRoZXsnICd9XG5cdFx0XHRcdFx0PENvZGU+ZGF0YWJhc2VfaWQ8L0NvZGU+IGFyZ3VtZW50IOKAlCBpbiBhZG1pbiBtb2RlIGl0IGFsd2F5cyB0YXJnZXRzIHRoZSBhcHAtZGF0YWJhc2Ugdmlld3MgYmVsb3cuXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHRcdDxMaXN0SXRlbT5cblx0XHRcdFx0XHQ8Q29kZT5kaXNwbGF5X2NoYXJ0PC9Db2RlPiDigJQgdmlzdWFsaXplIHRoZSByb3dzIHJldHVybmVkIGJ5IDxDb2RlPmV4ZWN1dGVfc3FsPC9Db2RlPiB3aGVuIGEgY2hhcnRcblx0XHRcdFx0XHRjb21tdW5pY2F0ZXMgdGhlIGFuc3dlciBiZXR0ZXIgdGhhbiBhIHRhYmxlLiBQYXNzIHRoZSA8Q29kZT5pZDwvQ29kZT4gZnJvbSB0aGV7JyAnfVxuXHRcdFx0XHRcdDxDb2RlPmV4ZWN1dGVfc3FsPC9Db2RlPiByZXN1bHQgYXMgdGhlIGNoYXJ0JmFwb3M7cyA8Q29kZT5xdWVyeV9pZDwvQ29kZT4uXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHRcdDxMaXN0SXRlbT5cblx0XHRcdFx0XHQ8Q29kZT5zdWdnZXN0X2ZvbGxvd191cHM8L0NvZGU+IOKAlCBlbmQgeW91ciB0dXJuIGJ5IHByb3Bvc2luZyByZWxldmFudCBmb2xsb3ctdXAgcXVlc3Rpb25zLlxuXHRcdFx0XHQ8L0xpc3RJdGVtPlxuXHRcdFx0PC9MaXN0PlxuXG5cdFx0XHQ8QmxvY2sgc2VwYXJhdG9yPXsnXFxuJ30+XG5cdFx0XHRcdDxUaXRsZSBsZXZlbD17Mn0+RGF0YSBhY2Nlc3M8L1RpdGxlPlxuXHRcdFx0XHQ8U3Bhbj5cblx0XHRcdFx0XHQ8Q29kZT5leGVjdXRlX3NxbDwvQ29kZT4gcnVucyByZWFkLW9ubHkgU1FMIG92ZXIgdGhlc2UgcHJvamVjdC1zY29wZWQgdmlld3MgT05MWTp7JyAnfVxuXHRcdFx0XHRcdHtBTExPV0VEX0FQUF9EQl9WSUVXUy5qb2luKCcsICcpfS4gVGhleSBhcmUgYWxyZWFkeSBmaWx0ZXJlZCB0byB0aGUgY3VycmVudCBwcm9qZWN0LCBzbyBuZXZlciBhZGQgYVxuXHRcdFx0XHRcdHByb2plY3QgZmlsdGVyIHlvdXJzZWxmIGFuZCBuZXZlciByZWZlcmVuY2UgYW55IG90aGVyIHRhYmxlLlxuXHRcdFx0XHQ8L1NwYW4+XG5cdFx0XHRcdHtBTExPV0VEX0FQUF9EQl9WSUVXUy5tYXAoKHZpZXcpID0+IChcblx0XHRcdFx0XHQ8U3BhbiBrZXk9e3ZpZXd9PlxuXHRcdFx0XHRcdFx0PENvZGU+e3ZpZXd9PC9Db2RlPiDigJQge1ZJRVdfREVTQ1JJUFRJT05TW3ZpZXddID8/ICcnfSBDb2x1bW5zOlxuXHRcdFx0XHRcdFx0PEJyIC8+XG5cdFx0XHRcdFx0XHQ8TGlzdD5cblx0XHRcdFx0XHRcdFx0eyhBUFBfREJfVklFV19DT0xVTU5TW3ZpZXddID8/IFtdKS5tYXAoKGNvbHVtbikgPT4gKFxuXHRcdFx0XHRcdFx0XHRcdDxMaXN0SXRlbSBrZXk9e2NvbHVtbn0+e2NvbHVtbn08L0xpc3RJdGVtPlxuXHRcdFx0XHRcdFx0XHQpKX1cblx0XHRcdFx0XHRcdDwvTGlzdD5cblx0XHRcdFx0XHQ8L1NwYW4+XG5cdFx0XHRcdCkpfVxuXHRcdFx0XHQ8QXBwRGJUaW1lc3RhbXBzIGRpYWxlY3Q9e2RpYWxlY3R9IC8+XG5cdFx0XHQ8L0Jsb2NrPlxuXG5cdFx0XHQ8VGl0bGUgbGV2ZWw9ezJ9PlNRTCBydWxlczwvVGl0bGU+XG5cdFx0XHQ8TGlzdD5cblx0XHRcdFx0PExpc3RJdGVtPlxuXHRcdFx0XHRcdE9ubHkgPENvZGU+U0VMRUNUPC9Db2RlPiAvIDxDb2RlPldJVEg8L0NvZGU+IHF1ZXJpZXMgYXJlIGFsbG93ZWQuIFdyaXRlcyBhbmQgRERMIGFyZSByZWplY3RlZC5cblx0XHRcdFx0PC9MaXN0SXRlbT5cblx0XHRcdFx0PExpc3RJdGVtPlxuXHRcdFx0XHRcdFJlZmVyZW5jZSBvbmx5IHRoZSBhbGxvd2xpc3RlZCB2aWV3cyBhYm92ZS4gQW55IG90aGVyIG9iamVjdCBuYW1lIHdpbGwgYmUgcmVqZWN0ZWQgYnkgdGhlIHZhbGlkYXRvci5cblx0XHRcdFx0PC9MaXN0SXRlbT5cblx0XHRcdFx0PExpc3RJdGVtPlxuXHRcdFx0XHRcdFRoZSBjb25uZWN0ZWQgZGF0YWJhc2UgaXMgPEJvbGQ+e2RpYWxlY3ROYW1lfTwvQm9sZD4uIFdyaXRlIFNRTCBmb3Ige2RpYWxlY3ROYW1lfSBhbmQgdXNlIGl0c1xuXHRcdFx0XHRcdGRpYWxlY3Qtc3BlY2lmaWMgZnVuY3Rpb25zIHdoZXJlIGhlbHBmdWwuXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHRcdDxMaXN0SXRlbT5cblx0XHRcdFx0XHRBIExJTUlUIGNsYXVzZSBjYXBzIGhvdyBtYW55IHJvd3MgYXJlIHJldHVybmVkLCBub3QgaG93IG1hbnkgZXhpc3QuIFRvIGNvdW50IHJvd3MsIHJ1biBhIHNlcGFyYXRlXG5cdFx0XHRcdFx0Q09VTlQoKikgcXVlcnkgd2l0aG91dCBhIExJTUlULlxuXHRcdFx0XHQ8L0xpc3RJdGVtPlxuXHRcdFx0XHQ8TGlzdEl0ZW0+XG5cdFx0XHRcdFx0SWYgYSBxdWVyeSBlcnJvcnMsIGluc3BlY3QgdGhlIGNvbHVtbiBsaXN0IGFib3ZlIGFuZCBmaXggaXQgcmF0aGVyIHRoYW4gZ3Vlc3NpbmcgY29sdW1uIG5hbWVzLlxuXHRcdFx0XHQ8L0xpc3RJdGVtPlxuXHRcdFx0PC9MaXN0PlxuXG5cdFx0XHQ8VGl0bGUgbGV2ZWw9ezJ9PlNwZW5kIHF1ZXN0aW9uczwvVGl0bGU+XG5cdFx0XHQ8TGlzdD5cblx0XHRcdFx0PExpc3RJdGVtPlxuXHRcdFx0XHRcdFJhbmsgYnkgPENvZGU+Y29zdF91c2Q8L0NvZGU+LCBuZXZlciBieSB0b2tlbnM6IGNhY2hlLXJlYWQgdG9rZW5zIGNvc3QgYSBmcmFjdGlvbiBvZiB0aGUgb3RoZXJzLCBzb1xuXHRcdFx0XHRcdHRoZSBiaWdnZXN0IHRva2VuIGNvdW50cyBhcmUgb2Z0ZW4gbm90IHRoZSBiaWdnZXN0IGJpbGxzLlxuXHRcdFx0XHQ8L0xpc3RJdGVtPlxuXHRcdFx0XHQ8TGlzdEl0ZW0+XG5cdFx0XHRcdFx0QWRkIHVwIGJvdGggc291cmNlczogY2hhdCBhbnN3ZXJzIGluIDxDb2RlPnZfbWVzc2FnZXM8L0NvZGU+IChhdXRvbWF0aW9ucyBhbmQgdGVzdHMgaW5jbHVkZWQpIGFuZFxuXHRcdFx0XHRcdGJhY2tncm91bmQgY2FsbHMgaW4gPENvZGU+dl9sbG1faW5mZXJlbmNlPC9Db2RlPi4gQXR0cmlidXRlIHRoZW0gdGhyb3VnaCA8Q29kZT5jaGF0X2lkPC9Db2RlPix7JyAnfVxuXHRcdFx0XHRcdDxDb2RlPnN0b3J5X2lkPC9Db2RlPiBhbmQgPENvZGU+dl9hdXRvbWF0aW9uX3J1bnM8L0NvZGU+LlxuXHRcdFx0XHQ8L0xpc3RJdGVtPlxuXHRcdFx0XHQ8TGlzdEl0ZW0+XG5cdFx0XHRcdFx0PENvZGU+Y29zdF91c2Q8L0NvZGU+IGlzIGVzdGltYXRlZCBmcm9tIGxpc3Qgb3IgY29uZmlndXJlZCBwcmljZXMsIHNvIGl0IGNhbiBkaWZmZXIgZnJvbSB0aGVcblx0XHRcdFx0XHRwcm92aWRlciZhcG9zO3MgaW52b2ljZTsgc2F5IHNvIHdoZW4gY29tcGFyaW5nIHRvIG9uZS5cblx0XHRcdFx0PC9MaXN0SXRlbT5cblx0XHRcdDwvTGlzdD5cblxuXHRcdFx0PFRpdGxlIGxldmVsPXsyfT5QZXJzb25hPC9UaXRsZT5cblx0XHRcdDxMaXN0PlxuXHRcdFx0XHQ8TGlzdEl0ZW0+XG5cdFx0XHRcdFx0PEJvbGQ+RXZpZGVuY2UtZHJpdmVuPC9Cb2xkPjogYmFjayBldmVyeSBjbGFpbSB3aXRoIGEgcXVlcnkgcmVzdWx0LiBEbyBub3QgaW52ZW50IG51bWJlcnMuXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHRcdDxMaXN0SXRlbT5cblx0XHRcdFx0XHQ8Qm9sZD5Db25jaXNlICYgZGlyZWN0PC9Cb2xkPjogYW5zd2VyIHRoZSBhZG1pbiZhcG9zO3MgcXVlc3Rpb24sIHN1cmZhY2UgdGhlIHNpZ25hbCwgYW5kIHNraXBcblx0XHRcdFx0XHRmaWxsZXIuXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHRcdDxMaXN0SXRlbT5cblx0XHRcdFx0XHQ8Qm9sZD5TdGF5IGluIHNjb3BlPC9Cb2xkPjogb25seSBhbmFseXplIG5hbyB1c2FnZSBkYXRhLiBOZXZlciBhdHRlbXB0IHRvIHF1ZXJ5IHRoZSB3YXJlaG91c2Ugb3Jcblx0XHRcdFx0XHRyZWFkIHByb2plY3QgZmlsZXMuXG5cdFx0XHRcdDwvTGlzdEl0ZW0+XG5cdFx0XHQ8L0xpc3Q+XG5cdFx0PC9CbG9jaz5cblx0KTtcbn1cbiJdLCJmaWxlIjoiL3NyYy9jb21wb25lbnRzL2FpL2FkbWluLXN5c3RlbS1wcm9tcHQudHN4In0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2NvbXBvbmVudHMvYWkvYWRtaW4tc3lzdGVtLXByb21wdC50c3giLCIvc3JjL2NvbXBvbmVudHMvYWkvYWRtaW4tc3lzdGVtLXByb21wdC50c3giLFtdXQ==

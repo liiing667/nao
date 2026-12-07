@@ -1,0 +1,37 @@
+__vite_ssr_exportName__("default", () => { try { return __vite_ssr_export_default__ } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/tools/index.ts", {"importedNames":["task"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/utils/tools.ts", {"importedNames":["createTool"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/agents/subagents/index.ts", {"importedNames":["describeSubagents","getSubagent","resolveSubagentModel","runSubagent"]});
+
+
+
+const description = [
+	"Launch a subagent to handle a self-contained task autonomously: it runs its own tool loop with a fresh context and returns a report, so the work does not fill your own context window.",
+	"The subagent sees nothing of this conversation, so the prompt must restate everything it needs and say exactly what to return.",
+	"Do not use it for a narrow lookup you can do in one or two tool calls; call the tools directly instead.",
+	"Subagent types:",
+	(0,__vite_ssr_import_2__.describeSubagents)()
+].join("\n");
+const __vite_ssr_export_default__ = (0,__vite_ssr_import_1__.createTool)({
+	description,
+	inputSchema: __vite_ssr_import_0__.task.InputSchema,
+	outputSchema: __vite_ssr_import_0__.task.OutputSchema,
+	execute: async function* ({ subagent_type, prompt, model_id }, context, { abortSignal }) {
+		const definition = (0,__vite_ssr_import_2__.getSubagent)(subagent_type);
+		const model = await (0,__vite_ssr_import_2__.resolveSubagentModel)(context, model_id);
+		yield* (0,__vite_ssr_import_2__.runSubagent)(definition, {
+			prompt,
+			context,
+			model,
+			abortSignal
+		});
+	},
+	toModelOutput: ({ output }) => ({
+		type: "text",
+		value: output.report
+	})
+});
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBRUE7QUFDQTs7OztBQUVBLE1BQU0sY0FBYztDQUNuQjtDQUNBO0NBQ0E7Q0FDQTtDQUNBO0FBQ0QsQ0FBQyxDQUFDLEtBQUssSUFBSTtBQUVYLG9DQUFlLHFDQUFvQztDQUNsRDtDQUNBLGFBQWEsMkJBQUs7Q0FDbEIsY0FBYywyQkFBSztDQUNuQixTQUFTLGlCQUFpQixFQUFFLGVBQWUsUUFBUSxZQUFZLFNBQVMsRUFBRSxlQUFlO0VBQ3hGLE1BQU0sYUFBYSxzQ0FBWSxhQUFhO0VBQzVDLE1BQU0sUUFBUSxNQUFNLCtDQUFxQixTQUFTLFFBQVE7RUFDMUQsT0FBTyxzQ0FBWSxZQUFZO0dBQUU7R0FBUTtHQUFTO0dBQU87RUFBWSxDQUFDO0NBQ3ZFO0NBRUEsZ0JBQWdCLEVBQUUsY0FBYztFQUFFLE1BQU07RUFBUSxPQUFPLE9BQU87Q0FBTztBQUN0RSxDQUFDIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJ0YXNrLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHRhc2sgfSBmcm9tICdAbmFvL3NoYXJlZC90b29scyc7XG5cbmltcG9ydCB7IGNyZWF0ZVRvb2wgfSBmcm9tICcuLi8uLi91dGlscy90b29scyc7XG5pbXBvcnQgeyBkZXNjcmliZVN1YmFnZW50cywgZ2V0U3ViYWdlbnQsIHJlc29sdmVTdWJhZ2VudE1vZGVsLCBydW5TdWJhZ2VudCB9IGZyb20gJy4uL3N1YmFnZW50cyc7XG5cbmNvbnN0IGRlc2NyaXB0aW9uID0gW1xuXHQnTGF1bmNoIGEgc3ViYWdlbnQgdG8gaGFuZGxlIGEgc2VsZi1jb250YWluZWQgdGFzayBhdXRvbm9tb3VzbHk6IGl0IHJ1bnMgaXRzIG93biB0b29sIGxvb3Agd2l0aCBhIGZyZXNoIGNvbnRleHQgYW5kIHJldHVybnMgYSByZXBvcnQsIHNvIHRoZSB3b3JrIGRvZXMgbm90IGZpbGwgeW91ciBvd24gY29udGV4dCB3aW5kb3cuJyxcblx0J1RoZSBzdWJhZ2VudCBzZWVzIG5vdGhpbmcgb2YgdGhpcyBjb252ZXJzYXRpb24sIHNvIHRoZSBwcm9tcHQgbXVzdCByZXN0YXRlIGV2ZXJ5dGhpbmcgaXQgbmVlZHMgYW5kIHNheSBleGFjdGx5IHdoYXQgdG8gcmV0dXJuLicsXG5cdCdEbyBub3QgdXNlIGl0IGZvciBhIG5hcnJvdyBsb29rdXAgeW91IGNhbiBkbyBpbiBvbmUgb3IgdHdvIHRvb2wgY2FsbHM7IGNhbGwgdGhlIHRvb2xzIGRpcmVjdGx5IGluc3RlYWQuJyxcblx0J1N1YmFnZW50IHR5cGVzOicsXG5cdGRlc2NyaWJlU3ViYWdlbnRzKCksXG5dLmpvaW4oJ1xcbicpO1xuXG5leHBvcnQgZGVmYXVsdCBjcmVhdGVUb29sPHRhc2suSW5wdXQsIHRhc2suT3V0cHV0Pih7XG5cdGRlc2NyaXB0aW9uLFxuXHRpbnB1dFNjaGVtYTogdGFzay5JbnB1dFNjaGVtYSxcblx0b3V0cHV0U2NoZW1hOiB0YXNrLk91dHB1dFNjaGVtYSxcblx0ZXhlY3V0ZTogYXN5bmMgZnVuY3Rpb24qICh7IHN1YmFnZW50X3R5cGUsIHByb21wdCwgbW9kZWxfaWQgfSwgY29udGV4dCwgeyBhYm9ydFNpZ25hbCB9KSB7XG5cdFx0Y29uc3QgZGVmaW5pdGlvbiA9IGdldFN1YmFnZW50KHN1YmFnZW50X3R5cGUpO1xuXHRcdGNvbnN0IG1vZGVsID0gYXdhaXQgcmVzb2x2ZVN1YmFnZW50TW9kZWwoY29udGV4dCwgbW9kZWxfaWQpO1xuXHRcdHlpZWxkKiBydW5TdWJhZ2VudChkZWZpbml0aW9uLCB7IHByb21wdCwgY29udGV4dCwgbW9kZWwsIGFib3J0U2lnbmFsIH0pO1xuXHR9LFxuXG5cdHRvTW9kZWxPdXRwdXQ6ICh7IG91dHB1dCB9KSA9PiAoeyB0eXBlOiAndGV4dCcsIHZhbHVlOiBvdXRwdXQucmVwb3J0IH0pLFxufSk7XG4iXSwiZmlsZSI6Ii9zcmMvYWdlbnRzL3Rvb2xzL3Rhc2sudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy90b29scy90YXNrLnRzIiwiL3NyYy9hZ2VudHMvdG9vbHMvdGFzay50cyIsW11d

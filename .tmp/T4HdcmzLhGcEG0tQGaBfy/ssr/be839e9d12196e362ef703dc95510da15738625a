@@ -1,0 +1,36 @@
+__vite_ssr_exportName__("chartFontFiles", () => { try { return chartFontFiles } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:fs", {"importedNames":["existsSync"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:path", {"importedNames":["dirname","join"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("node:url", {"importedNames":["fileURLToPath"]});
+
+
+
+const FONT_FILENAMES = ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"];
+const chartFontFiles = resolveChartFontFiles();
+/**
+* Resolved once at import: the bundled fonts never move at runtime, and a
+* missing directory must degrade to system fonts rather than fail a render.
+*/
+function resolveChartFontFiles() {
+	const fontsDirectory = resolveFontsDirectory();
+	if (!fontsDirectory) {
+		return [];
+	};
+	return FONT_FILENAMES.map((filename) => (0,__vite_ssr_import_1__.join)(fontsDirectory, filename)).filter((path) => (0,__vite_ssr_import_0__.existsSync)(path));
+}
+function resolveFontsDirectory() {
+	const currentDir = (0,__vite_ssr_import_1__.dirname)((0,__vite_ssr_import_2__.fileURLToPath)(__vite_ssr_import_meta__.url));
+	const executableDir = (0,__vite_ssr_import_1__.dirname)(process.execPath);
+	const candidates = [
+		(0,__vite_ssr_import_1__.join)(executableDir, "assets/fonts"),
+		(0,__vite_ssr_import_1__.join)(currentDir, "assets/fonts"),
+		(0,__vite_ssr_import_1__.join)(currentDir, "../assets/fonts"),
+		(0,__vite_ssr_import_1__.join)(currentDir, "../../assets/fonts"),
+		(0,__vite_ssr_import_1__.join)(currentDir, "../../../assets/fonts")
+	];
+	return candidates.find((directory) => (0,__vite_ssr_import_0__.existsSync)(directory));
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBQ0E7QUFDQTs7OztBQUVBLE1BQU0saUJBQWlCLENBQUMsa0JBQWtCLHFCQUFxQjtBQUV4RCxNQUFNLGlCQUEyQixzQkFBc0I7Ozs7O0FBTTlELFNBQVMsd0JBQWtDO0NBQzFDLE1BQU0saUJBQWlCLHNCQUFzQjtDQUM3QyxJQUFJLENBQUMsZ0JBQWdCO0VBQ3BCLE9BQU8sQ0FBQztDQUNUO0NBQ0EsT0FBTyxlQUFlLEtBQUssYUFBYSwrQkFBSyxnQkFBZ0IsUUFBUSxDQUFDLENBQUMsQ0FBQyxRQUFRLFNBQVMscUNBQVcsSUFBSSxDQUFDO0FBQzFHO0FBRUEsU0FBUyx3QkFBNEM7Q0FDcEQsTUFBTSxhQUFhLGtDQUFRLHdDQUFjLHlCQUFZLEdBQUcsQ0FBQztDQUN6RCxNQUFNLGdCQUFnQixrQ0FBUSxRQUFRLFFBQVE7Q0FDOUMsTUFBTSxhQUFhO0VBQ2xCLCtCQUFLLGVBQWUsY0FBYztFQUNsQywrQkFBSyxZQUFZLGNBQWM7RUFDL0IsK0JBQUssWUFBWSxpQkFBaUI7RUFDbEMsK0JBQUssWUFBWSxvQkFBb0I7RUFDckMsK0JBQUssWUFBWSx1QkFBdUI7Q0FDekM7Q0FDQSxPQUFPLFdBQVcsTUFBTSxjQUFjLHFDQUFXLFNBQVMsQ0FBQztBQUM1RCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiY2hhcnQtZm9udHMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgZXhpc3RzU3luYyB9IGZyb20gJ25vZGU6ZnMnO1xuaW1wb3J0IHsgZGlybmFtZSwgam9pbiB9IGZyb20gJ25vZGU6cGF0aCc7XG5pbXBvcnQgeyBmaWxlVVJMVG9QYXRoIH0gZnJvbSAnbm9kZTp1cmwnO1xuXG5jb25zdCBGT05UX0ZJTEVOQU1FUyA9IFsnRGVqYVZ1U2Fucy50dGYnLCAnRGVqYVZ1U2Fucy1Cb2xkLnR0ZiddO1xuXG5leHBvcnQgY29uc3QgY2hhcnRGb250RmlsZXM6IHN0cmluZ1tdID0gcmVzb2x2ZUNoYXJ0Rm9udEZpbGVzKCk7XG5cbi8qKlxuICogUmVzb2x2ZWQgb25jZSBhdCBpbXBvcnQ6IHRoZSBidW5kbGVkIGZvbnRzIG5ldmVyIG1vdmUgYXQgcnVudGltZSwgYW5kIGFcbiAqIG1pc3NpbmcgZGlyZWN0b3J5IG11c3QgZGVncmFkZSB0byBzeXN0ZW0gZm9udHMgcmF0aGVyIHRoYW4gZmFpbCBhIHJlbmRlci5cbiAqL1xuZnVuY3Rpb24gcmVzb2x2ZUNoYXJ0Rm9udEZpbGVzKCk6IHN0cmluZ1tdIHtcblx0Y29uc3QgZm9udHNEaXJlY3RvcnkgPSByZXNvbHZlRm9udHNEaXJlY3RvcnkoKTtcblx0aWYgKCFmb250c0RpcmVjdG9yeSkge1xuXHRcdHJldHVybiBbXTtcblx0fVxuXHRyZXR1cm4gRk9OVF9GSUxFTkFNRVMubWFwKChmaWxlbmFtZSkgPT4gam9pbihmb250c0RpcmVjdG9yeSwgZmlsZW5hbWUpKS5maWx0ZXIoKHBhdGgpID0+IGV4aXN0c1N5bmMocGF0aCkpO1xufVxuXG5mdW5jdGlvbiByZXNvbHZlRm9udHNEaXJlY3RvcnkoKTogc3RyaW5nIHwgdW5kZWZpbmVkIHtcblx0Y29uc3QgY3VycmVudERpciA9IGRpcm5hbWUoZmlsZVVSTFRvUGF0aChpbXBvcnQubWV0YS51cmwpKTtcblx0Y29uc3QgZXhlY3V0YWJsZURpciA9IGRpcm5hbWUocHJvY2Vzcy5leGVjUGF0aCk7XG5cdGNvbnN0IGNhbmRpZGF0ZXMgPSBbXG5cdFx0am9pbihleGVjdXRhYmxlRGlyLCAnYXNzZXRzL2ZvbnRzJyksXG5cdFx0am9pbihjdXJyZW50RGlyLCAnYXNzZXRzL2ZvbnRzJyksXG5cdFx0am9pbihjdXJyZW50RGlyLCAnLi4vYXNzZXRzL2ZvbnRzJyksXG5cdFx0am9pbihjdXJyZW50RGlyLCAnLi4vLi4vYXNzZXRzL2ZvbnRzJyksXG5cdFx0am9pbihjdXJyZW50RGlyLCAnLi4vLi4vLi4vYXNzZXRzL2ZvbnRzJyksXG5cdF07XG5cdHJldHVybiBjYW5kaWRhdGVzLmZpbmQoKGRpcmVjdG9yeSkgPT4gZXhpc3RzU3luYyhkaXJlY3RvcnkpKTtcbn1cbiJdLCJmaWxlIjoiL3NyYy91dGlscy9jaGFydC1mb250cy50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL2NoYXJ0LWZvbnRzLnRzIiwiL3NyYy91dGlscy9jaGFydC1mb250cy50cyIsW11d

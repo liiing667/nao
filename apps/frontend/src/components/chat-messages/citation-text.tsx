@@ -32,7 +32,7 @@ const STREAMING_COMPONENTS = {
 };
 const ALLOWED_TAGS = {
 	'contact-support': [],
-	'citation-number': ['id', 'column'],
+	'citation-number': ['id', 'column', 'tool-call-id'],
 	'saved-file': ['path'],
 	[CONTEXT_FILE_TAG]: ['path', 'lines'],
 	[STORY_REFERENCE_TAG]: ['id'],
@@ -301,13 +301,15 @@ function ContactSupportRenderer({ children }: any) {
 	return <ContactSupportButton>{children}</ContactSupportButton>;
 }
 
-function CitationNumberRenderer({ id, column, children }: any) {
+function CitationNumberRenderer({ id, column, children, ...rest }: any) {
+	const toolCallId = asText(rest['tool-call-id'] ?? rest.toolCallId);
 	return (
 		<span className='inline-block align-baseline mx-1'>
 			<CitationPopover
 				value={String(children)}
 				queryId={stripClobberPrefix(String(id))}
 				column={String(column)}
+				toolCallId={toolCallId || undefined}
 			/>
 		</span>
 	);

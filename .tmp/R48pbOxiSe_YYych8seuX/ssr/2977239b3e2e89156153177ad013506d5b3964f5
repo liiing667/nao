@@ -1,0 +1,170 @@
+__vite_ssr_exportName__("ExecuteSqlOutput", () => { try { return ExecuteSqlOutput } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/index.ts", {"importedNames":["pluralize"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/lib/markdown/index.ts", {"importedNames":["Block","List","ListItem","Span","Title","TitledList"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/components/tool-outputs/query-rows.tsx", {"importedNames":["QueryRows"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/react/jsx-dev-runtime.js", {"importedNames":["jsxDEV"]});
+
+
+
+var _jsxFileName = "/home/liiing/feedback/uid69079/apps/backend/src/components/tool-outputs/execute-sql.tsx";
+
+const MAX_ROWS = 40;
+const DEFAULT_LIMIT_REACHED_ADVICE = "To get the true total, run a separate query with COUNT(*) (or COUNT over a subquery) and no LIMIT/TOP clause.";
+const ExecuteSqlOutput = ({ output, maxRows = MAX_ROWS, limitReachedAdvice = DEFAULT_LIMIT_REACHED_ADVICE }) => {
+	const templateWarnings = output.template_warnings ?? [];
+	if (output.superseded) {
+		return /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Block), { children: [
+			"Stale result: query ",
+			output.id,
+			" was re-run later in this conversation. Refer to the latest execute_sql result with this query id (or call page_query_result) for the current SQL and rows."
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 25,
+			columnNumber: 4
+		}, this);
+	};
+	if (output.data.length === 0) {
+		return /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Block), { children: [
+			/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: ["Query ID: ", output.id] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 35,
+				columnNumber: 5
+			}, this),
+			/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: "The query was successfully executed and returned no rows." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 36,
+				columnNumber: 5
+			}, this),
+			output.saved_file && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)(SavedFile, { file: output.saved_file }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 37,
+				columnNumber: 27
+			}, this),
+			templateWarnings.length > 0 && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)(TemplateWarnings, { warnings: templateWarnings }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 38,
+				columnNumber: 37
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 34,
+			columnNumber: 4
+		}, this);
+	};
+	const isTruncated = output.data.length > maxRows;
+	const visibleRows = isTruncated ? output.data.slice(0, maxRows) : output.data;
+	const remainingRows = isTruncated ? output.row_count - maxRows : 0;
+	const isLimitReached = output.applied_limit !== undefined && output.row_count >= output.applied_limit && output.row_count > 0;
+	return /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Block), { children: [
+		/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: ["Query ID: ", output.id] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 52,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.TitledList), {
+			title: `${(0,__vite_ssr_import_0__.pluralize)("Column", output.columns.length)} (${output.columns.length})`,
+			children: output.columns.map((column, index) => /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.ListItem), { children: column }, `${column}-${index}`, false, {
+				fileName: _jsxFileName,
+				lineNumber: 56,
+				columnNumber: 6
+			}, this))
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 54,
+			columnNumber: 4
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Title), { children: [
+			(0,__vite_ssr_import_0__.pluralize)("Row", output.row_count),
+			" (",
+			output.row_count,
+			")"
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 60,
+			columnNumber: 4
+		}, this),
+		isLimitReached && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: [
+			"Warning: this query returned exactly ",
+			output.applied_limit,
+			" rows, the maximum allowed by its LIMIT/TOP clause, so the result is almost certainly truncated. This row count reflects the LIMIT, NOT the total number of matching rows — do not report it as a total or \"exact\" count.",
+			" ",
+			limitReachedAdvice
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 65,
+			columnNumber: 5
+		}, this),
+		output.saved_file && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)(SavedFile, { file: output.saved_file }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 73,
+			columnNumber: 26
+		}, this),
+		templateWarnings.length > 0 && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)(TemplateWarnings, { warnings: templateWarnings }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 75,
+			columnNumber: 36
+		}, this),
+		/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_2__.QueryRows), { rows: visibleRows }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 77,
+			columnNumber: 4
+		}, this),
+		remainingRows > 0 && /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: [
+			"...(",
+			remainingRows,
+			" more — call page_query_result with query_id \"",
+			output.id,
+			"\" and offset ",
+			maxRows,
+			" ",
+			"to see more)"
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 80,
+			columnNumber: 5
+		}, this)
+	] }, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 51,
+		columnNumber: 3
+	}, this);
+};
+function SavedFile({ file }) {
+	return /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: [
+		"The full result is saved at ",
+		file.path,
+		" (",
+		formatSize(file.size),
+		"). Tell the user that path, and read it back with the local database rather than re-running this query."
+	] }, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 91,
+		columnNumber: 3
+	}, this);
+}
+function formatSize(bytes) {
+	return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+function TemplateWarnings({ warnings }) {
+	return /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Block), { children: [/* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.Span), { children: "Story filter template warnings — the baseline query ran (filter blocks stripped), but story filters will not apply correctly until you fix the SQL with execute_sql (prefer query_id):" }, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 107,
+		columnNumber: 4
+	}, this), /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.List), { children: warnings.map((warning) => /* @__PURE__ */ (0,__vite_ssr_import_3__.jsxDEV)((0,__vite_ssr_import_1__.ListItem), { children: warning }, warning, false, {
+		fileName: _jsxFileName,
+		lineNumber: 113,
+		columnNumber: 6
+	}, this)) }, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 111,
+		columnNumber: 4
+	}, this)] }, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 106,
+		columnNumber: 3
+	}, this);
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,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InNvdXJjZXMiOlsiZXhlY3V0ZS1zcWwudHN4Il0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHBsdXJhbGl6ZSB9IGZyb20gJ0BuYW8vc2hhcmVkJztcbmltcG9ydCB0eXBlIHsgZXhlY3V0ZVNxbCB9IGZyb20gJ0BuYW8vc2hhcmVkL3Rvb2xzJztcblxuaW1wb3J0IHsgQmxvY2ssIExpc3QsIExpc3RJdGVtLCBTcGFuLCBUaXRsZSwgVGl0bGVkTGlzdCB9IGZyb20gJy4uLy4uL2xpYi9tYXJrZG93bic7XG5pbXBvcnQgeyBRdWVyeVJvd3MgfSBmcm9tICcuL3F1ZXJ5LXJvd3MnO1xuXG5jb25zdCBNQVhfUk9XUyA9IDQwO1xuXG5jb25zdCBERUZBVUxUX0xJTUlUX1JFQUNIRURfQURWSUNFID1cblx0J1RvIGdldCB0aGUgdHJ1ZSB0b3RhbCwgcnVuIGEgc2VwYXJhdGUgcXVlcnkgd2l0aCBDT1VOVCgqKSAob3IgQ09VTlQgb3ZlciBhIHN1YnF1ZXJ5KSBhbmQgbm8gTElNSVQvVE9QIGNsYXVzZS4nO1xuXG5leHBvcnQgY29uc3QgRXhlY3V0ZVNxbE91dHB1dCA9ICh7XG5cdG91dHB1dCxcblx0bWF4Um93cyA9IE1BWF9ST1dTLFxuXHRsaW1pdFJlYWNoZWRBZHZpY2UgPSBERUZBVUxUX0xJTUlUX1JFQUNIRURfQURWSUNFLFxufToge1xuXHRvdXRwdXQ6IGV4ZWN1dGVTcWwuT3V0cHV0O1xuXHRtYXhSb3dzPzogbnVtYmVyO1xuXHRsaW1pdFJlYWNoZWRBZHZpY2U/OiBzdHJpbmc7XG59KSA9PiB7XG5cdGNvbnN0IHRlbXBsYXRlV2FybmluZ3MgPSBvdXRwdXQudGVtcGxhdGVfd2FybmluZ3MgPz8gW107XG5cblx0aWYgKG91dHB1dC5zdXBlcnNlZGVkKSB7XG5cdFx0cmV0dXJuIChcblx0XHRcdDxCbG9jaz5cblx0XHRcdFx0U3RhbGUgcmVzdWx0OiBxdWVyeSB7b3V0cHV0LmlkfSB3YXMgcmUtcnVuIGxhdGVyIGluIHRoaXMgY29udmVyc2F0aW9uLiBSZWZlciB0byB0aGUgbGF0ZXN0IGV4ZWN1dGVfc3FsXG5cdFx0XHRcdHJlc3VsdCB3aXRoIHRoaXMgcXVlcnkgaWQgKG9yIGNhbGwgcGFnZV9xdWVyeV9yZXN1bHQpIGZvciB0aGUgY3VycmVudCBTUUwgYW5kIHJvd3MuXG5cdFx0XHQ8L0Jsb2NrPlxuXHRcdCk7XG5cdH1cblxuXHRpZiAob3V0cHV0LmRhdGEubGVuZ3RoID09PSAwKSB7XG5cdFx0cmV0dXJuIChcblx0XHRcdDxCbG9jaz5cblx0XHRcdFx0PFNwYW4+UXVlcnkgSUQ6IHtvdXRwdXQuaWR9PC9TcGFuPlxuXHRcdFx0XHQ8U3Bhbj5UaGUgcXVlcnkgd2FzIHN1Y2Nlc3NmdWxseSBleGVjdXRlZCBhbmQgcmV0dXJuZWQgbm8gcm93cy48L1NwYW4+XG5cdFx0XHRcdHtvdXRwdXQuc2F2ZWRfZmlsZSAmJiA8U2F2ZWRGaWxlIGZpbGU9e291dHB1dC5zYXZlZF9maWxlfSAvPn1cblx0XHRcdFx0e3RlbXBsYXRlV2FybmluZ3MubGVuZ3RoID4gMCAmJiA8VGVtcGxhdGVXYXJuaW5ncyB3YXJuaW5ncz17dGVtcGxhdGVXYXJuaW5nc30gLz59XG5cdFx0XHQ8L0Jsb2NrPlxuXHRcdCk7XG5cdH1cblxuXHRjb25zdCBpc1RydW5jYXRlZCA9IG91dHB1dC5kYXRhLmxlbmd0aCA+IG1heFJvd3M7XG5cdGNvbnN0IHZpc2libGVSb3dzID0gaXNUcnVuY2F0ZWQgPyBvdXRwdXQuZGF0YS5zbGljZSgwLCBtYXhSb3dzKSA6IG91dHB1dC5kYXRhO1xuXHRjb25zdCByZW1haW5pbmdSb3dzID0gaXNUcnVuY2F0ZWQgPyBvdXRwdXQucm93X2NvdW50IC0gbWF4Um93cyA6IDA7XG5cblx0Y29uc3QgaXNMaW1pdFJlYWNoZWQgPVxuXHRcdG91dHB1dC5hcHBsaWVkX2xpbWl0ICE9PSB1bmRlZmluZWQgJiYgb3V0cHV0LnJvd19jb3VudCA+PSBvdXRwdXQuYXBwbGllZF9saW1pdCAmJiBvdXRwdXQucm93X2NvdW50ID4gMDtcblxuXHRyZXR1cm4gKFxuXHRcdDxCbG9jaz5cblx0XHRcdDxTcGFuPlF1ZXJ5IElEOiB7b3V0cHV0LmlkfTwvU3Bhbj5cblxuXHRcdFx0PFRpdGxlZExpc3QgdGl0bGU9e2Ake3BsdXJhbGl6ZSgnQ29sdW1uJywgb3V0cHV0LmNvbHVtbnMubGVuZ3RoKX0gKCR7b3V0cHV0LmNvbHVtbnMubGVuZ3RofSlgfT5cblx0XHRcdFx0e291dHB1dC5jb2x1bW5zLm1hcCgoY29sdW1uLCBpbmRleCkgPT4gKFxuXHRcdFx0XHRcdDxMaXN0SXRlbSBrZXk9e2Ake2NvbHVtbn0tJHtpbmRleH1gfT57Y29sdW1ufTwvTGlzdEl0ZW0+XG5cdFx0XHRcdCkpfVxuXHRcdFx0PC9UaXRsZWRMaXN0PlxuXG5cdFx0XHQ8VGl0bGU+XG5cdFx0XHRcdHtwbHVyYWxpemUoJ1JvdycsIG91dHB1dC5yb3dfY291bnQpfSAoe291dHB1dC5yb3dfY291bnR9KVxuXHRcdFx0PC9UaXRsZT5cblxuXHRcdFx0e2lzTGltaXRSZWFjaGVkICYmIChcblx0XHRcdFx0PFNwYW4+XG5cdFx0XHRcdFx0V2FybmluZzogdGhpcyBxdWVyeSByZXR1cm5lZCBleGFjdGx5IHtvdXRwdXQuYXBwbGllZF9saW1pdH0gcm93cywgdGhlIG1heGltdW0gYWxsb3dlZCBieSBpdHNcblx0XHRcdFx0XHRMSU1JVC9UT1AgY2xhdXNlLCBzbyB0aGUgcmVzdWx0IGlzIGFsbW9zdCBjZXJ0YWlubHkgdHJ1bmNhdGVkLiBUaGlzIHJvdyBjb3VudCByZWZsZWN0cyB0aGUgTElNSVQsXG5cdFx0XHRcdFx0Tk9UIHRoZSB0b3RhbCBudW1iZXIgb2YgbWF0Y2hpbmcgcm93cyDigJQgZG8gbm90IHJlcG9ydCBpdCBhcyBhIHRvdGFsIG9yIFwiZXhhY3RcIiBjb3VudC57JyAnfVxuXHRcdFx0XHRcdHtsaW1pdFJlYWNoZWRBZHZpY2V9XG5cdFx0XHRcdDwvU3Bhbj5cblx0XHRcdCl9XG5cblx0XHRcdHtvdXRwdXQuc2F2ZWRfZmlsZSAmJiA8U2F2ZWRGaWxlIGZpbGU9e291dHB1dC5zYXZlZF9maWxlfSAvPn1cblxuXHRcdFx0e3RlbXBsYXRlV2FybmluZ3MubGVuZ3RoID4gMCAmJiA8VGVtcGxhdGVXYXJuaW5ncyB3YXJuaW5ncz17dGVtcGxhdGVXYXJuaW5nc30gLz59XG5cblx0XHRcdDxRdWVyeVJvd3Mgcm93cz17dmlzaWJsZVJvd3N9IC8+XG5cblx0XHRcdHtyZW1haW5pbmdSb3dzID4gMCAmJiAoXG5cdFx0XHRcdDxTcGFuPlxuXHRcdFx0XHRcdC4uLih7cmVtYWluaW5nUm93c30gbW9yZSDigJQgY2FsbCBwYWdlX3F1ZXJ5X3Jlc3VsdCB3aXRoIHF1ZXJ5X2lkIFwie291dHB1dC5pZH1cIiBhbmQgb2Zmc2V0IHttYXhSb3dzfXsnICd9XG5cdFx0XHRcdFx0dG8gc2VlIG1vcmUpXG5cdFx0XHRcdDwvU3Bhbj5cblx0XHRcdCl9XG5cdFx0PC9CbG9jaz5cblx0KTtcbn07XG5cbmZ1bmN0aW9uIFNhdmVkRmlsZSh7IGZpbGUgfTogeyBmaWxlOiBOb25OdWxsYWJsZTxleGVjdXRlU3FsLk91dHB1dFsnc2F2ZWRfZmlsZSddPiB9KSB7XG5cdHJldHVybiAoXG5cdFx0PFNwYW4+XG5cdFx0XHRUaGUgZnVsbCByZXN1bHQgaXMgc2F2ZWQgYXQge2ZpbGUucGF0aH0gKHtmb3JtYXRTaXplKGZpbGUuc2l6ZSl9KS4gVGVsbCB0aGUgdXNlciB0aGF0IHBhdGgsIGFuZCByZWFkIGl0IGJhY2tcblx0XHRcdHdpdGggdGhlIGxvY2FsIGRhdGFiYXNlIHJhdGhlciB0aGFuIHJlLXJ1bm5pbmcgdGhpcyBxdWVyeS5cblx0XHQ8L1NwYW4+XG5cdCk7XG59XG5cbmZ1bmN0aW9uIGZvcm1hdFNpemUoYnl0ZXM6IG51bWJlcik6IHN0cmluZyB7XG5cdHJldHVybiBieXRlcyA8IDEwMjQgKiAxMDI0XG5cdFx0PyBgJHtNYXRoLm1heCgxLCBNYXRoLnJvdW5kKGJ5dGVzIC8gMTAyNCkpfSBLQmBcblx0XHQ6IGAkeyhieXRlcyAvICgxMDI0ICogMTAyNCkpLnRvRml4ZWQoMSl9IE1CYDtcbn1cblxuZnVuY3Rpb24gVGVtcGxhdGVXYXJuaW5ncyh7IHdhcm5pbmdzIH06IHsgd2FybmluZ3M6IHN0cmluZ1tdIH0pIHtcblx0cmV0dXJuIChcblx0XHQ8QmxvY2s+XG5cdFx0XHQ8U3Bhbj5cblx0XHRcdFx0U3RvcnkgZmlsdGVyIHRlbXBsYXRlIHdhcm5pbmdzIOKAlCB0aGUgYmFzZWxpbmUgcXVlcnkgcmFuIChmaWx0ZXIgYmxvY2tzIHN0cmlwcGVkKSwgYnV0IHN0b3J5IGZpbHRlcnMgd2lsbFxuXHRcdFx0XHRub3QgYXBwbHkgY29ycmVjdGx5IHVudGlsIHlvdSBmaXggdGhlIFNRTCB3aXRoIGV4ZWN1dGVfc3FsIChwcmVmZXIgcXVlcnlfaWQpOlxuXHRcdFx0PC9TcGFuPlxuXHRcdFx0PExpc3Q+XG5cdFx0XHRcdHt3YXJuaW5ncy5tYXAoKHdhcm5pbmcpID0+IChcblx0XHRcdFx0XHQ8TGlzdEl0ZW0ga2V5PXt3YXJuaW5nfT57d2FybmluZ308L0xpc3RJdGVtPlxuXHRcdFx0XHQpKX1cblx0XHRcdDwvTGlzdD5cblx0XHQ8L0Jsb2NrPlxuXHQpO1xufVxuIl0sImZpbGUiOiIvc3JjL2NvbXBvbmVudHMvdG9vbC1vdXRwdXRzL2V4ZWN1dGUtc3FsLnRzeCJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2NvbXBvbmVudHMvdG9vbC1vdXRwdXRzL2V4ZWN1dGUtc3FsLnRzeCIsIi9zcmMvY29tcG9uZW50cy90b29sLW91dHB1dHMvZXhlY3V0ZS1zcWwudHN4IixbXV0=

@@ -1,0 +1,106 @@
+__vite_ssr_exportName__("relativePathFromKey", () => { try { return __vite_ssr_import_4__.relativePathFromKey } catch {} });
+__vite_ssr_exportName__("sanitizeRelativePath", () => { try { return __vite_ssr_import_4__.sanitizeRelativePath } catch {} });
+__vite_ssr_exportName__("scopedKey", () => { try { return __vite_ssr_import_4__.scopedKey } catch {} });
+__vite_ssr_exportName__("scopeRoot", () => { try { return __vite_ssr_import_4__.scopeRoot } catch {} });
+__vite_ssr_exportName__("STORAGE_DISABLED_MESSAGE", () => { try { return STORAGE_DISABLED_MESSAGE } catch {} });
+__vite_ssr_exportName__("isStorageEnabled", () => { try { return isStorageEnabled } catch {} });
+__vite_ssr_exportName__("getStorage", () => { try { return getStorage } catch {} });
+__vite_ssr_exportName__("getStorageHealth", () => { try { return getStorageHealth } catch {} });
+__vite_ssr_exportName__("getStorageConfig", () => { try { return getStorageConfig } catch {} });
+__vite_ssr_exportName__("__resetStorageForTesting", () => { try { return __resetStorageForTesting } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:path", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/env.ts", {"importedNames":["env"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/services/storage/local.provider.ts", {"importedNames":["LocalStorageProvider"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/services/storage/s3.provider.ts", {"importedNames":["S3StorageProvider"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/services/storage/keys.ts", {"importedNames":["relativePathFromKey","sanitizeRelativePath","scopedKey","scopeRoot"]});
+
+
+
+
+
+const STORAGE_DISABLED_MESSAGE = "Permanent storage is disabled on this nao instance. Ask an admin to set NAO_STORAGE_BACKEND to `local` or `s3`.";
+let provider = null;
+const isStorageEnabled = () => {
+	return __vite_ssr_import_1__.env.NAO_STORAGE_BACKEND !== "none";
+};
+/** @throws Error when permanent storage is disabled. */
+const getStorage = () => {
+	if (!isStorageEnabled()) {
+		throw new Error(STORAGE_DISABLED_MESSAGE);
+	};
+	provider ??= createProvider();
+	return provider;
+};
+const getStorageHealth = async () => {
+	if (!isStorageEnabled()) {
+		return {
+			ok: false,
+			error: STORAGE_DISABLED_MESSAGE
+		};
+	};
+	return getStorage().healthCheck();
+};
+/** Display-safe view of the configuration; secrets never leave this module. */
+const getStorageConfig = () => {
+	const maxFileSizeMb = __vite_ssr_import_1__.env.NAO_STORAGE_MAX_FILE_SIZE_MB;
+	if (__vite_ssr_import_1__.env.NAO_STORAGE_BACKEND === "none") {
+		return {
+			backend: "none",
+			maxFileSizeMb
+		};
+	};
+	if (__vite_ssr_import_1__.env.NAO_STORAGE_BACKEND === "s3") {
+		return {
+			backend: "s3",
+			maxFileSizeMb,
+			s3: {
+				bucket: __vite_ssr_import_1__.env.NAO_STORAGE_S3_BUCKET ?? "",
+				region: __vite_ssr_import_1__.env.NAO_STORAGE_S3_REGION,
+				endpoint: __vite_ssr_import_1__.env.NAO_STORAGE_S3_ENDPOINT,
+				prefix: __vite_ssr_import_1__.env.NAO_STORAGE_S3_PREFIX,
+				forcePathStyle: __vite_ssr_import_1__.env.NAO_STORAGE_S3_FORCE_PATH_STYLE,
+				credentialSource: hasExplicitS3Credentials() ? "explicit" : "default-chain",
+				accessKeyId: maskCredential(__vite_ssr_import_1__.env.NAO_STORAGE_S3_ACCESS_KEY_ID)
+			}
+		};
+	};
+	return {
+		backend: "local",
+		maxFileSizeMb,
+		local: { path: __vite_ssr_import_0__.default.resolve(__vite_ssr_import_1__.env.NAO_STORAGE_LOCAL_PATH) }
+	};
+};
+/** TEST ONLY — drops the cached provider so a new env can take effect. */
+const __resetStorageForTesting = () => {
+	provider = null;
+};
+const createProvider = () => {
+	if (__vite_ssr_import_1__.env.NAO_STORAGE_BACKEND === "s3") {
+		return new __vite_ssr_import_3__.S3StorageProvider({
+			bucket: __vite_ssr_import_1__.env.NAO_STORAGE_S3_BUCKET,
+			region: __vite_ssr_import_1__.env.NAO_STORAGE_S3_REGION,
+			endpoint: __vite_ssr_import_1__.env.NAO_STORAGE_S3_ENDPOINT,
+			prefix: __vite_ssr_import_1__.env.NAO_STORAGE_S3_PREFIX,
+			forcePathStyle: __vite_ssr_import_1__.env.NAO_STORAGE_S3_FORCE_PATH_STYLE,
+			accessKeyId: __vite_ssr_import_1__.env.NAO_STORAGE_S3_ACCESS_KEY_ID,
+			secretAccessKey: __vite_ssr_import_1__.env.NAO_STORAGE_S3_SECRET_ACCESS_KEY
+		});
+	};
+	return new __vite_ssr_import_2__.LocalStorageProvider(__vite_ssr_import_1__.env.NAO_STORAGE_LOCAL_PATH);
+};
+const hasExplicitS3Credentials = () => {
+	return Boolean(__vite_ssr_import_1__.env.NAO_STORAGE_S3_ACCESS_KEY_ID && __vite_ssr_import_1__.env.NAO_STORAGE_S3_SECRET_ACCESS_KEY);
+};
+const maskCredential = (value) => {
+	if (!value) {
+		return undefined;
+	};
+	if (value.length <= 8) {
+		return "••••••••";
+	};
+	return `${value.slice(0, 4)}••••${value.slice(-4)}`;
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7OztBQUFBO0FBRUE7QUFDQTtBQUNBO0FBR0E7Ozs7OztBQTJCTyxNQUFNLDJCQUNaO0FBRUQsSUFBSSxXQUFtQztBQUVoQyxNQUFNLHlCQUFrQztDQUM5QyxPQUFPLDBCQUFJLHdCQUF3QjtBQUNwQzs7QUFHTyxNQUFNLG1CQUFvQztDQUNoRCxJQUFJLENBQUMsaUJBQWlCLEdBQUc7RUFDeEIsTUFBTSxJQUFJLE1BQU0sd0JBQXdCO0NBQ3pDO0NBQ0EsYUFBYSxlQUFlO0NBQzVCLE9BQU87QUFDUjtBQUVPLE1BQU0sbUJBQW1CLFlBQW9DO0NBQ25FLElBQUksQ0FBQyxpQkFBaUIsR0FBRztFQUN4QixPQUFPO0dBQUUsSUFBSTtHQUFPLE9BQU87RUFBeUI7Q0FDckQ7Q0FDQSxPQUFPLFdBQVcsQ0FBQyxDQUFDLFlBQVk7QUFDakM7O0FBR08sTUFBTSx5QkFBK0M7Q0FDM0QsTUFBTSxnQkFBZ0IsMEJBQUk7Q0FFMUIsSUFBSSwwQkFBSSx3QkFBd0IsUUFBUTtFQUN2QyxPQUFPO0dBQUUsU0FBUztHQUFRO0VBQWM7Q0FDekM7Q0FFQSxJQUFJLDBCQUFJLHdCQUF3QixNQUFNO0VBQ3JDLE9BQU87R0FDTixTQUFTO0dBQ1Q7R0FDQSxJQUFJO0lBQ0gsUUFBUSwwQkFBSSx5QkFBeUI7SUFDckMsUUFBUSwwQkFBSTtJQUNaLFVBQVUsMEJBQUk7SUFDZCxRQUFRLDBCQUFJO0lBQ1osZ0JBQWdCLDBCQUFJO0lBQ3BCLGtCQUFrQix5QkFBeUIsSUFBSSxhQUFhO0lBQzVELGFBQWEsZUFBZSwwQkFBSSw0QkFBNEI7R0FDN0Q7RUFDRDtDQUNEO0NBRUEsT0FBTztFQUNOLFNBQVM7RUFDVDtFQUNBLE9BQU8sRUFBRSxNQUFNLDhCQUFLLFFBQVEsMEJBQUksc0JBQXNCLEVBQUU7Q0FDekQ7QUFDRDs7QUFHTyxNQUFNLGlDQUF1QztDQUNuRCxXQUFXO0FBQ1o7QUFFQSxNQUFNLHVCQUF3QztDQUM3QyxJQUFJLDBCQUFJLHdCQUF3QixNQUFNO0VBQ3JDLE9BQU8sSUFBSSx3Q0FBa0I7R0FDNUIsUUFBUSwwQkFBSTtHQUNaLFFBQVEsMEJBQUk7R0FDWixVQUFVLDBCQUFJO0dBQ2QsUUFBUSwwQkFBSTtHQUNaLGdCQUFnQiwwQkFBSTtHQUNwQixhQUFhLDBCQUFJO0dBQ2pCLGlCQUFpQiwwQkFBSTtFQUN0QixDQUFDO0NBQ0Y7Q0FFQSxPQUFPLElBQUksMkNBQXFCLDBCQUFJLHNCQUFzQjtBQUMzRDtBQUVBLE1BQU0saUNBQTBDO0NBQy9DLE9BQU8sUUFBUSwwQkFBSSxnQ0FBZ0MsMEJBQUksZ0NBQWdDO0FBQ3hGO0FBRUEsTUFBTSxrQkFBa0IsVUFBa0Q7Q0FDekUsSUFBSSxDQUFDLE9BQU87RUFDWCxPQUFPO0NBQ1I7Q0FDQSxJQUFJLE1BQU0sVUFBVSxHQUFHO0VBQ3RCLE9BQU87Q0FDUjtDQUNBLE9BQU8sR0FBRyxNQUFNLE1BQU0sR0FBRyxDQUFDLEVBQUUsTUFBTSxNQUFNLE1BQU0sQ0FBQyxDQUFDO0FBQ2pEIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJpbmRleC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgcGF0aCBmcm9tICdub2RlOnBhdGgnO1xuXG5pbXBvcnQgeyBlbnYgfSBmcm9tICcuLi8uLi9lbnYnO1xuaW1wb3J0IHsgTG9jYWxTdG9yYWdlUHJvdmlkZXIgfSBmcm9tICcuL2xvY2FsLnByb3ZpZGVyJztcbmltcG9ydCB7IFMzU3RvcmFnZVByb3ZpZGVyIH0gZnJvbSAnLi9zMy5wcm92aWRlcic7XG5pbXBvcnQgdHlwZSB7IFN0b3JhZ2VCYWNrZW5kU2V0dGluZywgU3RvcmFnZUhlYWx0aCwgU3RvcmFnZVByb3ZpZGVyIH0gZnJvbSAnLi90eXBlcyc7XG5cbmV4cG9ydCB7IHJlbGF0aXZlUGF0aEZyb21LZXksIHNhbml0aXplUmVsYXRpdmVQYXRoLCBzY29wZWRLZXksIHNjb3BlUm9vdCB9IGZyb20gJy4va2V5cyc7XG5leHBvcnQgdHlwZSB7XG5cdFN0b3JhZ2VCYWNrZW5kLFxuXHRTdG9yYWdlQmFja2VuZFNldHRpbmcsXG5cdFN0b3JhZ2VIZWFsdGgsXG5cdFN0b3JhZ2VPYmplY3QsXG5cdFN0b3JhZ2VQcm92aWRlcixcblx0U3RvcmFnZVNjb3BlLFxufSBmcm9tICcuL3R5cGVzJztcblxuZXhwb3J0IHR5cGUgQ3JlZGVudGlhbFNvdXJjZSA9ICdleHBsaWNpdCcgfCAnZGVmYXVsdC1jaGFpbic7XG5cbmV4cG9ydCBpbnRlcmZhY2UgU3RvcmFnZUNvbmZpZ1N1bW1hcnkge1xuXHRiYWNrZW5kOiBTdG9yYWdlQmFja2VuZFNldHRpbmc7XG5cdG1heEZpbGVTaXplTWI6IG51bWJlcjtcblx0bG9jYWw/OiB7IHBhdGg6IHN0cmluZyB9O1xuXHRzMz86IHtcblx0XHRidWNrZXQ6IHN0cmluZztcblx0XHRyZWdpb24/OiBzdHJpbmc7XG5cdFx0ZW5kcG9pbnQ/OiBzdHJpbmc7XG5cdFx0cHJlZml4Pzogc3RyaW5nO1xuXHRcdGZvcmNlUGF0aFN0eWxlOiBib29sZWFuO1xuXHRcdGNyZWRlbnRpYWxTb3VyY2U6IENyZWRlbnRpYWxTb3VyY2U7XG5cdFx0YWNjZXNzS2V5SWQ/OiBzdHJpbmc7XG5cdH07XG59XG5cbmV4cG9ydCBjb25zdCBTVE9SQUdFX0RJU0FCTEVEX01FU1NBR0UgPVxuXHQnUGVybWFuZW50IHN0b3JhZ2UgaXMgZGlzYWJsZWQgb24gdGhpcyBuYW8gaW5zdGFuY2UuIEFzayBhbiBhZG1pbiB0byBzZXQgTkFPX1NUT1JBR0VfQkFDS0VORCB0byBgbG9jYWxgIG9yIGBzM2AuJztcblxubGV0IHByb3ZpZGVyOiBTdG9yYWdlUHJvdmlkZXIgfCBudWxsID0gbnVsbDtcblxuZXhwb3J0IGNvbnN0IGlzU3RvcmFnZUVuYWJsZWQgPSAoKTogYm9vbGVhbiA9PiB7XG5cdHJldHVybiBlbnYuTkFPX1NUT1JBR0VfQkFDS0VORCAhPT0gJ25vbmUnO1xufTtcblxuLyoqIEB0aHJvd3MgRXJyb3Igd2hlbiBwZXJtYW5lbnQgc3RvcmFnZSBpcyBkaXNhYmxlZC4gKi9cbmV4cG9ydCBjb25zdCBnZXRTdG9yYWdlID0gKCk6IFN0b3JhZ2VQcm92aWRlciA9PiB7XG5cdGlmICghaXNTdG9yYWdlRW5hYmxlZCgpKSB7XG5cdFx0dGhyb3cgbmV3IEVycm9yKFNUT1JBR0VfRElTQUJMRURfTUVTU0FHRSk7XG5cdH1cblx0cHJvdmlkZXIgPz89IGNyZWF0ZVByb3ZpZGVyKCk7XG5cdHJldHVybiBwcm92aWRlcjtcbn07XG5cbmV4cG9ydCBjb25zdCBnZXRTdG9yYWdlSGVhbHRoID0gYXN5bmMgKCk6IFByb21pc2U8U3RvcmFnZUhlYWx0aD4gPT4ge1xuXHRpZiAoIWlzU3RvcmFnZUVuYWJsZWQoKSkge1xuXHRcdHJldHVybiB7IG9rOiBmYWxzZSwgZXJyb3I6IFNUT1JBR0VfRElTQUJMRURfTUVTU0FHRSB9O1xuXHR9XG5cdHJldHVybiBnZXRTdG9yYWdlKCkuaGVhbHRoQ2hlY2soKTtcbn07XG5cbi8qKiBEaXNwbGF5LXNhZmUgdmlldyBvZiB0aGUgY29uZmlndXJhdGlvbjsgc2VjcmV0cyBuZXZlciBsZWF2ZSB0aGlzIG1vZHVsZS4gKi9cbmV4cG9ydCBjb25zdCBnZXRTdG9yYWdlQ29uZmlnID0gKCk6IFN0b3JhZ2VDb25maWdTdW1tYXJ5ID0+IHtcblx0Y29uc3QgbWF4RmlsZVNpemVNYiA9IGVudi5OQU9fU1RPUkFHRV9NQVhfRklMRV9TSVpFX01CO1xuXG5cdGlmIChlbnYuTkFPX1NUT1JBR0VfQkFDS0VORCA9PT0gJ25vbmUnKSB7XG5cdFx0cmV0dXJuIHsgYmFja2VuZDogJ25vbmUnLCBtYXhGaWxlU2l6ZU1iIH07XG5cdH1cblxuXHRpZiAoZW52Lk5BT19TVE9SQUdFX0JBQ0tFTkQgPT09ICdzMycpIHtcblx0XHRyZXR1cm4ge1xuXHRcdFx0YmFja2VuZDogJ3MzJyxcblx0XHRcdG1heEZpbGVTaXplTWIsXG5cdFx0XHRzMzoge1xuXHRcdFx0XHRidWNrZXQ6IGVudi5OQU9fU1RPUkFHRV9TM19CVUNLRVQgPz8gJycsXG5cdFx0XHRcdHJlZ2lvbjogZW52Lk5BT19TVE9SQUdFX1MzX1JFR0lPTixcblx0XHRcdFx0ZW5kcG9pbnQ6IGVudi5OQU9fU1RPUkFHRV9TM19FTkRQT0lOVCxcblx0XHRcdFx0cHJlZml4OiBlbnYuTkFPX1NUT1JBR0VfUzNfUFJFRklYLFxuXHRcdFx0XHRmb3JjZVBhdGhTdHlsZTogZW52Lk5BT19TVE9SQUdFX1MzX0ZPUkNFX1BBVEhfU1RZTEUsXG5cdFx0XHRcdGNyZWRlbnRpYWxTb3VyY2U6IGhhc0V4cGxpY2l0UzNDcmVkZW50aWFscygpID8gJ2V4cGxpY2l0JyA6ICdkZWZhdWx0LWNoYWluJyxcblx0XHRcdFx0YWNjZXNzS2V5SWQ6IG1hc2tDcmVkZW50aWFsKGVudi5OQU9fU1RPUkFHRV9TM19BQ0NFU1NfS0VZX0lEKSxcblx0XHRcdH0sXG5cdFx0fTtcblx0fVxuXG5cdHJldHVybiB7XG5cdFx0YmFja2VuZDogJ2xvY2FsJyxcblx0XHRtYXhGaWxlU2l6ZU1iLFxuXHRcdGxvY2FsOiB7IHBhdGg6IHBhdGgucmVzb2x2ZShlbnYuTkFPX1NUT1JBR0VfTE9DQUxfUEFUSCkgfSxcblx0fTtcbn07XG5cbi8qKiBURVNUIE9OTFkg4oCUIGRyb3BzIHRoZSBjYWNoZWQgcHJvdmlkZXIgc28gYSBuZXcgZW52IGNhbiB0YWtlIGVmZmVjdC4gKi9cbmV4cG9ydCBjb25zdCBfX3Jlc2V0U3RvcmFnZUZvclRlc3RpbmcgPSAoKTogdm9pZCA9PiB7XG5cdHByb3ZpZGVyID0gbnVsbDtcbn07XG5cbmNvbnN0IGNyZWF0ZVByb3ZpZGVyID0gKCk6IFN0b3JhZ2VQcm92aWRlciA9PiB7XG5cdGlmIChlbnYuTkFPX1NUT1JBR0VfQkFDS0VORCA9PT0gJ3MzJykge1xuXHRcdHJldHVybiBuZXcgUzNTdG9yYWdlUHJvdmlkZXIoe1xuXHRcdFx0YnVja2V0OiBlbnYuTkFPX1NUT1JBR0VfUzNfQlVDS0VUISxcblx0XHRcdHJlZ2lvbjogZW52Lk5BT19TVE9SQUdFX1MzX1JFR0lPTixcblx0XHRcdGVuZHBvaW50OiBlbnYuTkFPX1NUT1JBR0VfUzNfRU5EUE9JTlQsXG5cdFx0XHRwcmVmaXg6IGVudi5OQU9fU1RPUkFHRV9TM19QUkVGSVgsXG5cdFx0XHRmb3JjZVBhdGhTdHlsZTogZW52Lk5BT19TVE9SQUdFX1MzX0ZPUkNFX1BBVEhfU1RZTEUsXG5cdFx0XHRhY2Nlc3NLZXlJZDogZW52Lk5BT19TVE9SQUdFX1MzX0FDQ0VTU19LRVlfSUQsXG5cdFx0XHRzZWNyZXRBY2Nlc3NLZXk6IGVudi5OQU9fU1RPUkFHRV9TM19TRUNSRVRfQUNDRVNTX0tFWSxcblx0XHR9KTtcblx0fVxuXG5cdHJldHVybiBuZXcgTG9jYWxTdG9yYWdlUHJvdmlkZXIoZW52Lk5BT19TVE9SQUdFX0xPQ0FMX1BBVEgpO1xufTtcblxuY29uc3QgaGFzRXhwbGljaXRTM0NyZWRlbnRpYWxzID0gKCk6IGJvb2xlYW4gPT4ge1xuXHRyZXR1cm4gQm9vbGVhbihlbnYuTkFPX1NUT1JBR0VfUzNfQUNDRVNTX0tFWV9JRCAmJiBlbnYuTkFPX1NUT1JBR0VfUzNfU0VDUkVUX0FDQ0VTU19LRVkpO1xufTtcblxuY29uc3QgbWFza0NyZWRlbnRpYWwgPSAodmFsdWU6IHN0cmluZyB8IHVuZGVmaW5lZCk6IHN0cmluZyB8IHVuZGVmaW5lZCA9PiB7XG5cdGlmICghdmFsdWUpIHtcblx0XHRyZXR1cm4gdW5kZWZpbmVkO1xuXHR9XG5cdGlmICh2YWx1ZS5sZW5ndGggPD0gOCkge1xuXHRcdHJldHVybiAn4oCi4oCi4oCi4oCi4oCi4oCi4oCi4oCiJztcblx0fVxuXHRyZXR1cm4gYCR7dmFsdWUuc2xpY2UoMCwgNCl94oCi4oCi4oCi4oCiJHt2YWx1ZS5zbGljZSgtNCl9YDtcbn07XG4iXSwiZmlsZSI6Ii9zcmMvc2VydmljZXMvc3RvcmFnZS9pbmRleC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL3N0b3JhZ2UvaW5kZXgudHMiLCIvc3JjL3NlcnZpY2VzL3N0b3JhZ2UvaW5kZXgudHMiLFtdXQ==

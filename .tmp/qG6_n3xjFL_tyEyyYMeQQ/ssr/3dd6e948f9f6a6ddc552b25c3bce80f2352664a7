@@ -1,0 +1,54 @@
+__vite_ssr_exportName__("dbtChartsSkill", () => { try { return dbtChartsSkill } catch {} });
+__vite_ssr_exportName__("findDbtChartsPage", () => { try { return findDbtChartsPage } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/tools/index.ts", {"importedNames":["story"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/services/dbt-charts.service.ts", {"importedNames":["readBoardGuide"]});
+
+
+const PAGE_PREFIX = "dbt-charts-";
+const NAO_BOARD_RULES = `# dbt Charts in nao
+
+A dbt Charts board is a dashboard written in YAML. In nao it lives in a fenced code block whose language is \`${__vite_ssr_import_0__.story.BOARD_LANGUAGE}\`, inside the markdown of a classic story (or of a chat answer, for a one-off look), and renders there as a live board:
+
+\`\`\`${__vite_ssr_import_0__.story.BOARD_LANGUAGE}
+title: Orders
+queries:
+  by_month: SELECT month, revenue FROM orders ORDER BY month
+charts:
+  trend: { type: line, query: by_month, x: month, y: revenue }
+rows: [trend]
+\`\`\`
+
+The guide below is written by dbt Labs for their own tools. In nao:
+
+- \`source:\` is the name of a nao database, the one execute_sql takes as database_id. Omit it when the project has a single database. Data files, \`sources:\` entries, \`dbt_charts.yml\` and \`setup_sql\` are not available.
+- Queries are read-only and run as the person looking at the board, with their own data access.
+- \`ref()\` and \`source()\` resolve when the project holds a dbt project with a compiled manifest.
+- \`execute_sql(source=…)\` is nao's execute_sql, where the source goes in database_id: explore tables and test each query with it first.
+- \`render_board\` is the story tool: creating or updating the story returns one \`board_reports\` entry per board, with what it draws and its errors. Fix every error before you finish.
+- \`get_skill('<page>')\` is load_skill with \`${PAGE_PREFIX}<page>\`.
+- A board stands alone: it cannot read a nao query_id, and nao <chart> tags cannot read its queries.
+`;
+const TURNED_OFF = "A dbt Charts board would not render here: dbt Charts is turned off in this project, or raw SQL on the warehouse is disabled. Use nao charts instead, and tell the user an admin can turn dbt Charts on in the agent settings.";
+const dbtChartsSkill = {
+	name: "dbt-charts",
+	description: "How to write a dbt Charts board: a dashboard in YAML (queries, charts, filters, layout) that renders live inside a story or a chat answer. Load this when the user asks for dbt Charts, a dbt Charts board or a dashboard as code.",
+	body: async ({ canDrawBoards }) => {
+		return canDrawBoards ? `${NAO_BOARD_RULES}\n${await (0,__vite_ssr_import_1__.readBoardGuide)("chart")}` : TURNED_OFF;
+	}
+};
+/** The other pages of the dbt Charts guide: loadable by name, never listed in the system prompt. */
+const findDbtChartsPage = (name) => {
+	if (!name.startsWith(PAGE_PREFIX)) {
+		return undefined;
+	};
+	const page = name.slice(PAGE_PREFIX.length);
+	return {
+		name,
+		description: "",
+		body: ({ canDrawBoards }) => canDrawBoards ? (0,__vite_ssr_import_1__.readBoardGuide)(page) : TURNED_OFF
+	};
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTtBQUVBOzs7QUFHQSxNQUFNLGNBQWM7QUFFcEIsTUFBTSxrQkFBa0I7O2dIQUV3Riw0QkFBTSxlQUFlOztRQUU3SCw0QkFBTTs7Ozs7Ozs7Ozs7Ozs7OztpREFnQm1DLFlBQVk7OztBQUk3RCxNQUFNLGFBQ0w7QUFFTSxNQUFNLGlCQUFnQztDQUM1QyxNQUFNO0NBQ04sYUFDQztDQUNELE1BQU0sT0FBTyxFQUFFLG9CQUFvQjtFQUNsQyxPQUFPLGdCQUFnQixHQUFHLGdCQUFnQixJQUFJLE1BQU0seUNBQWUsT0FBTyxNQUFNO0NBQ2pGO0FBQ0Q7O0FBR08sTUFBTSxxQkFBcUIsU0FBNEM7Q0FDN0UsSUFBSSxDQUFDLEtBQUssV0FBVyxXQUFXLEdBQUc7RUFDbEMsT0FBTztDQUNSO0NBQ0EsTUFBTSxPQUFPLEtBQUssTUFBTSxZQUFZLE1BQU07Q0FDMUMsT0FBTztFQUFFO0VBQU0sYUFBYTtFQUFJLE9BQU8sRUFBRSxvQkFBcUIsZ0JBQWdCLHlDQUFlLElBQUksSUFBSTtDQUFZO0FBQ2xIIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJkYnQtY2hhcnRzLnNraWxsLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHN0b3J5IH0gZnJvbSAnQG5hby9zaGFyZWQvdG9vbHMnO1xuXG5pbXBvcnQgeyByZWFkQm9hcmRHdWlkZSB9IGZyb20gJy4uLy4uL3NlcnZpY2VzL2RidC1jaGFydHMuc2VydmljZSc7XG5pbXBvcnQgdHlwZSB7IEludGVybmFsU2tpbGwgfSBmcm9tICcuL3R5cGVzJztcblxuY29uc3QgUEFHRV9QUkVGSVggPSAnZGJ0LWNoYXJ0cy0nO1xuXG5jb25zdCBOQU9fQk9BUkRfUlVMRVMgPSBgIyBkYnQgQ2hhcnRzIGluIG5hb1xuXG5BIGRidCBDaGFydHMgYm9hcmQgaXMgYSBkYXNoYm9hcmQgd3JpdHRlbiBpbiBZQU1MLiBJbiBuYW8gaXQgbGl2ZXMgaW4gYSBmZW5jZWQgY29kZSBibG9jayB3aG9zZSBsYW5ndWFnZSBpcyBcXGAke3N0b3J5LkJPQVJEX0xBTkdVQUdFfVxcYCwgaW5zaWRlIHRoZSBtYXJrZG93biBvZiBhIGNsYXNzaWMgc3RvcnkgKG9yIG9mIGEgY2hhdCBhbnN3ZXIsIGZvciBhIG9uZS1vZmYgbG9vayksIGFuZCByZW5kZXJzIHRoZXJlIGFzIGEgbGl2ZSBib2FyZDpcblxuXFxgXFxgXFxgJHtzdG9yeS5CT0FSRF9MQU5HVUFHRX1cbnRpdGxlOiBPcmRlcnNcbnF1ZXJpZXM6XG4gIGJ5X21vbnRoOiBTRUxFQ1QgbW9udGgsIHJldmVudWUgRlJPTSBvcmRlcnMgT1JERVIgQlkgbW9udGhcbmNoYXJ0czpcbiAgdHJlbmQ6IHsgdHlwZTogbGluZSwgcXVlcnk6IGJ5X21vbnRoLCB4OiBtb250aCwgeTogcmV2ZW51ZSB9XG5yb3dzOiBbdHJlbmRdXG5cXGBcXGBcXGBcblxuVGhlIGd1aWRlIGJlbG93IGlzIHdyaXR0ZW4gYnkgZGJ0IExhYnMgZm9yIHRoZWlyIG93biB0b29scy4gSW4gbmFvOlxuXG4tIFxcYHNvdXJjZTpcXGAgaXMgdGhlIG5hbWUgb2YgYSBuYW8gZGF0YWJhc2UsIHRoZSBvbmUgZXhlY3V0ZV9zcWwgdGFrZXMgYXMgZGF0YWJhc2VfaWQuIE9taXQgaXQgd2hlbiB0aGUgcHJvamVjdCBoYXMgYSBzaW5nbGUgZGF0YWJhc2UuIERhdGEgZmlsZXMsIFxcYHNvdXJjZXM6XFxgIGVudHJpZXMsIFxcYGRidF9jaGFydHMueW1sXFxgIGFuZCBcXGBzZXR1cF9zcWxcXGAgYXJlIG5vdCBhdmFpbGFibGUuXG4tIFF1ZXJpZXMgYXJlIHJlYWQtb25seSBhbmQgcnVuIGFzIHRoZSBwZXJzb24gbG9va2luZyBhdCB0aGUgYm9hcmQsIHdpdGggdGhlaXIgb3duIGRhdGEgYWNjZXNzLlxuLSBcXGByZWYoKVxcYCBhbmQgXFxgc291cmNlKClcXGAgcmVzb2x2ZSB3aGVuIHRoZSBwcm9qZWN0IGhvbGRzIGEgZGJ0IHByb2plY3Qgd2l0aCBhIGNvbXBpbGVkIG1hbmlmZXN0LlxuLSBcXGBleGVjdXRlX3NxbChzb3VyY2U94oCmKVxcYCBpcyBuYW8ncyBleGVjdXRlX3NxbCwgd2hlcmUgdGhlIHNvdXJjZSBnb2VzIGluIGRhdGFiYXNlX2lkOiBleHBsb3JlIHRhYmxlcyBhbmQgdGVzdCBlYWNoIHF1ZXJ5IHdpdGggaXQgZmlyc3QuXG4tIFxcYHJlbmRlcl9ib2FyZFxcYCBpcyB0aGUgc3RvcnkgdG9vbDogY3JlYXRpbmcgb3IgdXBkYXRpbmcgdGhlIHN0b3J5IHJldHVybnMgb25lIFxcYGJvYXJkX3JlcG9ydHNcXGAgZW50cnkgcGVyIGJvYXJkLCB3aXRoIHdoYXQgaXQgZHJhd3MgYW5kIGl0cyBlcnJvcnMuIEZpeCBldmVyeSBlcnJvciBiZWZvcmUgeW91IGZpbmlzaC5cbi0gXFxgZ2V0X3NraWxsKCc8cGFnZT4nKVxcYCBpcyBsb2FkX3NraWxsIHdpdGggXFxgJHtQQUdFX1BSRUZJWH08cGFnZT5cXGAuXG4tIEEgYm9hcmQgc3RhbmRzIGFsb25lOiBpdCBjYW5ub3QgcmVhZCBhIG5hbyBxdWVyeV9pZCwgYW5kIG5hbyA8Y2hhcnQ+IHRhZ3MgY2Fubm90IHJlYWQgaXRzIHF1ZXJpZXMuXG5gO1xuXG5jb25zdCBUVVJORURfT0ZGID1cblx0J0EgZGJ0IENoYXJ0cyBib2FyZCB3b3VsZCBub3QgcmVuZGVyIGhlcmU6IGRidCBDaGFydHMgaXMgdHVybmVkIG9mZiBpbiB0aGlzIHByb2plY3QsIG9yIHJhdyBTUUwgb24gdGhlIHdhcmVob3VzZSBpcyBkaXNhYmxlZC4gVXNlIG5hbyBjaGFydHMgaW5zdGVhZCwgYW5kIHRlbGwgdGhlIHVzZXIgYW4gYWRtaW4gY2FuIHR1cm4gZGJ0IENoYXJ0cyBvbiBpbiB0aGUgYWdlbnQgc2V0dGluZ3MuJztcblxuZXhwb3J0IGNvbnN0IGRidENoYXJ0c1NraWxsOiBJbnRlcm5hbFNraWxsID0ge1xuXHRuYW1lOiAnZGJ0LWNoYXJ0cycsXG5cdGRlc2NyaXB0aW9uOlxuXHRcdCdIb3cgdG8gd3JpdGUgYSBkYnQgQ2hhcnRzIGJvYXJkOiBhIGRhc2hib2FyZCBpbiBZQU1MIChxdWVyaWVzLCBjaGFydHMsIGZpbHRlcnMsIGxheW91dCkgdGhhdCByZW5kZXJzIGxpdmUgaW5zaWRlIGEgc3Rvcnkgb3IgYSBjaGF0IGFuc3dlci4gTG9hZCB0aGlzIHdoZW4gdGhlIHVzZXIgYXNrcyBmb3IgZGJ0IENoYXJ0cywgYSBkYnQgQ2hhcnRzIGJvYXJkIG9yIGEgZGFzaGJvYXJkIGFzIGNvZGUuJyxcblx0Ym9keTogYXN5bmMgKHsgY2FuRHJhd0JvYXJkcyB9KSA9PiB7XG5cdFx0cmV0dXJuIGNhbkRyYXdCb2FyZHMgPyBgJHtOQU9fQk9BUkRfUlVMRVN9XFxuJHthd2FpdCByZWFkQm9hcmRHdWlkZSgnY2hhcnQnKX1gIDogVFVSTkVEX09GRjtcblx0fSxcbn07XG5cbi8qKiBUaGUgb3RoZXIgcGFnZXMgb2YgdGhlIGRidCBDaGFydHMgZ3VpZGU6IGxvYWRhYmxlIGJ5IG5hbWUsIG5ldmVyIGxpc3RlZCBpbiB0aGUgc3lzdGVtIHByb21wdC4gKi9cbmV4cG9ydCBjb25zdCBmaW5kRGJ0Q2hhcnRzUGFnZSA9IChuYW1lOiBzdHJpbmcpOiBJbnRlcm5hbFNraWxsIHwgdW5kZWZpbmVkID0+IHtcblx0aWYgKCFuYW1lLnN0YXJ0c1dpdGgoUEFHRV9QUkVGSVgpKSB7XG5cdFx0cmV0dXJuIHVuZGVmaW5lZDtcblx0fVxuXHRjb25zdCBwYWdlID0gbmFtZS5zbGljZShQQUdFX1BSRUZJWC5sZW5ndGgpO1xuXHRyZXR1cm4geyBuYW1lLCBkZXNjcmlwdGlvbjogJycsIGJvZHk6ICh7IGNhbkRyYXdCb2FyZHMgfSkgPT4gKGNhbkRyYXdCb2FyZHMgPyByZWFkQm9hcmRHdWlkZShwYWdlKSA6IFRVUk5FRF9PRkYpIH07XG59O1xuIl0sImZpbGUiOiIvc3JjL2FnZW50cy9za2lsbHMvZGJ0LWNoYXJ0cy5za2lsbC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy9za2lsbHMvZGJ0LWNoYXJ0cy5za2lsbC50cyIsIi9zcmMvYWdlbnRzL3NraWxscy9kYnQtY2hhcnRzLnNraWxsLnRzIixbXV0=

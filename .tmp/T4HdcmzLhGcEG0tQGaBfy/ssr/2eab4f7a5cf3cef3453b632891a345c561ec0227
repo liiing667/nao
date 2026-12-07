@@ -1,0 +1,38 @@
+__vite_ssr_exportName__("pluralize", () => { try { return pluralize } catch {} });
+__vite_ssr_exportName__("formatCount", () => { try { return formatCount } catch {} });
+const pluralize = (word, count) => {
+	if (count === 1) {
+		return word;
+	};
+	const lower = word.toLowerCase();
+	if (lower.endsWith("fe")) {
+		return word.slice(0, -2) + matchCase("ves", word.slice(-2));
+	};
+	if (lower.endsWith("f")) {
+		return word.slice(0, -1) + matchCase("ves", word.slice(-1));
+	};
+	if (lower.endsWith("y") && word.length > 1 && !vowels.has(lower.at(-2))) {
+		return word.slice(0, -1) + matchCase("ies", word.slice(-1));
+	};
+	if (/(?:s|sh|ch|x|z)$/i.test(word)) {
+		return word + matchCase("es", word.slice(-1));
+	};
+	return word + matchCase("s", word.slice(-1));
+};
+const formatCount = (count, word) => {
+	return `${count.toLocaleString()} ${pluralize(word, count)}`;
+};
+const vowels = new Set([
+	"a",
+	"e",
+	"i",
+	"o",
+	"u"
+]);
+function matchCase(suffix, reference) {
+	return reference === reference.toUpperCase() ? suffix.toUpperCase() : suffix.toLowerCase();
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBTyxNQUFNLGFBQWEsTUFBYyxVQUFrQjtDQUN6RCxJQUFJLFVBQVUsR0FBRztFQUNoQixPQUFPO0NBQ1I7Q0FFQSxNQUFNLFFBQVEsS0FBSyxZQUFZO0NBRS9CLElBQUksTUFBTSxTQUFTLElBQUksR0FBRztFQUN6QixPQUFPLEtBQUssTUFBTSxHQUFHLENBQUMsQ0FBQyxJQUFJLFVBQVUsT0FBTyxLQUFLLE1BQU0sQ0FBQyxDQUFDLENBQUM7Q0FDM0Q7Q0FDQSxJQUFJLE1BQU0sU0FBUyxHQUFHLEdBQUc7RUFDeEIsT0FBTyxLQUFLLE1BQU0sR0FBRyxDQUFDLENBQUMsSUFBSSxVQUFVLE9BQU8sS0FBSyxNQUFNLENBQUMsQ0FBQyxDQUFDO0NBQzNEO0NBQ0EsSUFBSSxNQUFNLFNBQVMsR0FBRyxLQUFLLEtBQUssU0FBUyxLQUFLLENBQUMsT0FBTyxJQUFJLE1BQU0sR0FBRyxDQUFDLENBQUMsQ0FBRSxHQUFHO0VBQ3pFLE9BQU8sS0FBSyxNQUFNLEdBQUcsQ0FBQyxDQUFDLElBQUksVUFBVSxPQUFPLEtBQUssTUFBTSxDQUFDLENBQUMsQ0FBQztDQUMzRDtDQUNBLElBQUksb0JBQW9CLEtBQUssSUFBSSxHQUFHO0VBQ25DLE9BQU8sT0FBTyxVQUFVLE1BQU0sS0FBSyxNQUFNLENBQUMsQ0FBQyxDQUFDO0NBQzdDO0NBRUEsT0FBTyxPQUFPLFVBQVUsS0FBSyxLQUFLLE1BQU0sQ0FBQyxDQUFDLENBQUM7QUFDNUM7QUFFTyxNQUFNLGVBQWUsT0FBZSxTQUFpQjtDQUMzRCxPQUFPLEdBQUcsTUFBTSxlQUFlLEVBQUUsR0FBRyxVQUFVLE1BQU0sS0FBSztBQUMxRDtBQUVBLE1BQU0sU0FBUyxJQUFJLElBQUk7Q0FBQztDQUFLO0NBQUs7Q0FBSztDQUFLO0FBQUcsQ0FBQztBQUVoRCxTQUFTLFVBQVUsUUFBZ0IsV0FBMkI7Q0FDN0QsT0FBTyxjQUFjLFVBQVUsWUFBWSxJQUFJLE9BQU8sWUFBWSxJQUFJLE9BQU8sWUFBWTtBQUMxRiIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsicGx1cmFsaXplLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImV4cG9ydCBjb25zdCBwbHVyYWxpemUgPSAod29yZDogc3RyaW5nLCBjb3VudDogbnVtYmVyKSA9PiB7XG5cdGlmIChjb3VudCA9PT0gMSkge1xuXHRcdHJldHVybiB3b3JkO1xuXHR9XG5cblx0Y29uc3QgbG93ZXIgPSB3b3JkLnRvTG93ZXJDYXNlKCk7XG5cblx0aWYgKGxvd2VyLmVuZHNXaXRoKCdmZScpKSB7XG5cdFx0cmV0dXJuIHdvcmQuc2xpY2UoMCwgLTIpICsgbWF0Y2hDYXNlKCd2ZXMnLCB3b3JkLnNsaWNlKC0yKSk7XG5cdH1cblx0aWYgKGxvd2VyLmVuZHNXaXRoKCdmJykpIHtcblx0XHRyZXR1cm4gd29yZC5zbGljZSgwLCAtMSkgKyBtYXRjaENhc2UoJ3ZlcycsIHdvcmQuc2xpY2UoLTEpKTtcblx0fVxuXHRpZiAobG93ZXIuZW5kc1dpdGgoJ3knKSAmJiB3b3JkLmxlbmd0aCA+IDEgJiYgIXZvd2Vscy5oYXMobG93ZXIuYXQoLTIpISkpIHtcblx0XHRyZXR1cm4gd29yZC5zbGljZSgwLCAtMSkgKyBtYXRjaENhc2UoJ2llcycsIHdvcmQuc2xpY2UoLTEpKTtcblx0fVxuXHRpZiAoLyg/OnN8c2h8Y2h8eHx6KSQvaS50ZXN0KHdvcmQpKSB7XG5cdFx0cmV0dXJuIHdvcmQgKyBtYXRjaENhc2UoJ2VzJywgd29yZC5zbGljZSgtMSkpO1xuXHR9XG5cblx0cmV0dXJuIHdvcmQgKyBtYXRjaENhc2UoJ3MnLCB3b3JkLnNsaWNlKC0xKSk7XG59O1xuXG5leHBvcnQgY29uc3QgZm9ybWF0Q291bnQgPSAoY291bnQ6IG51bWJlciwgd29yZDogc3RyaW5nKSA9PiB7XG5cdHJldHVybiBgJHtjb3VudC50b0xvY2FsZVN0cmluZygpfSAke3BsdXJhbGl6ZSh3b3JkLCBjb3VudCl9YDtcbn07XG5cbmNvbnN0IHZvd2VscyA9IG5ldyBTZXQoWydhJywgJ2UnLCAnaScsICdvJywgJ3UnXSk7XG5cbmZ1bmN0aW9uIG1hdGNoQ2FzZShzdWZmaXg6IHN0cmluZywgcmVmZXJlbmNlOiBzdHJpbmcpOiBzdHJpbmcge1xuXHRyZXR1cm4gcmVmZXJlbmNlID09PSByZWZlcmVuY2UudG9VcHBlckNhc2UoKSA/IHN1ZmZpeC50b1VwcGVyQ2FzZSgpIDogc3VmZml4LnRvTG93ZXJDYXNlKCk7XG59XG4iXSwiZmlsZSI6Ii9AZnMvaG9tZS9saWlpbmcvZmVlZGJhY2svdWlkNjkwNzkvYXBwcy9zaGFyZWQvc3JjL3BsdXJhbGl6ZS50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvcGx1cmFsaXplLnRzIiwiL0Bmcy9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL3NoYXJlZC9zcmMvcGx1cmFsaXplLnRzIixbXV0=

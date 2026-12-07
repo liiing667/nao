@@ -1,0 +1,33 @@
+__vite_ssr_exportName__("memoizeUntilRejected", () => { try { return memoizeUntilRejected } catch {} });
+/**
+* Shares one in-flight or resolved promise across callers, but forgets it once it rejects
+* so a transient failure (e.g. a database blip) is retried by the next caller instead of
+* being replayed for the lifetime of the process.
+*/
+function memoizeUntilRejected(create) {
+	let current = null;
+	const get = () => {
+		if (current) {
+			return current;
+		};
+		const pending = create();
+		current = pending;
+		pending.catch(() => {
+			if (current === pending) {
+				current = null;
+			}
+		});
+		return pending;
+	};
+	const reset = () => {
+		current = null;
+	};
+	return {
+		get,
+		reset
+	};
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7O0FBVU8sU0FBUyxxQkFBd0IsUUFBOEM7Q0FDckYsSUFBSSxVQUE2QjtDQUVqQyxNQUFNLFlBQXdCO0VBQzdCLElBQUksU0FBUztHQUNaLE9BQU87RUFDUjtFQUNBLE1BQU0sVUFBVSxPQUFPO0VBQ3ZCLFVBQVU7RUFDVixRQUFRLFlBQVk7R0FDbkIsSUFBSSxZQUFZLFNBQVM7SUFDeEIsVUFBVTtHQUNYO0VBQ0QsQ0FBQztFQUNELE9BQU87Q0FDUjtDQUVBLE1BQU0sY0FBYztFQUNuQixVQUFVO0NBQ1g7Q0FFQSxPQUFPO0VBQUU7RUFBSztDQUFNO0FBQ3JCIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJtZW1vaXplLXVudGlsLXJlamVjdGVkLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImV4cG9ydCBpbnRlcmZhY2UgTWVtb2l6ZWRQcm9taXNlPFQ+IHtcblx0Z2V0OiAoKSA9PiBQcm9taXNlPFQ+O1xuXHRyZXNldDogKCkgPT4gdm9pZDtcbn1cblxuLyoqXG4gKiBTaGFyZXMgb25lIGluLWZsaWdodCBvciByZXNvbHZlZCBwcm9taXNlIGFjcm9zcyBjYWxsZXJzLCBidXQgZm9yZ2V0cyBpdCBvbmNlIGl0IHJlamVjdHNcbiAqIHNvIGEgdHJhbnNpZW50IGZhaWx1cmUgKGUuZy4gYSBkYXRhYmFzZSBibGlwKSBpcyByZXRyaWVkIGJ5IHRoZSBuZXh0IGNhbGxlciBpbnN0ZWFkIG9mXG4gKiBiZWluZyByZXBsYXllZCBmb3IgdGhlIGxpZmV0aW1lIG9mIHRoZSBwcm9jZXNzLlxuICovXG5leHBvcnQgZnVuY3Rpb24gbWVtb2l6ZVVudGlsUmVqZWN0ZWQ8VD4oY3JlYXRlOiAoKSA9PiBQcm9taXNlPFQ+KTogTWVtb2l6ZWRQcm9taXNlPFQ+IHtcblx0bGV0IGN1cnJlbnQ6IFByb21pc2U8VD4gfCBudWxsID0gbnVsbDtcblxuXHRjb25zdCBnZXQgPSAoKTogUHJvbWlzZTxUPiA9PiB7XG5cdFx0aWYgKGN1cnJlbnQpIHtcblx0XHRcdHJldHVybiBjdXJyZW50O1xuXHRcdH1cblx0XHRjb25zdCBwZW5kaW5nID0gY3JlYXRlKCk7XG5cdFx0Y3VycmVudCA9IHBlbmRpbmc7XG5cdFx0cGVuZGluZy5jYXRjaCgoKSA9PiB7XG5cdFx0XHRpZiAoY3VycmVudCA9PT0gcGVuZGluZykge1xuXHRcdFx0XHRjdXJyZW50ID0gbnVsbDtcblx0XHRcdH1cblx0XHR9KTtcblx0XHRyZXR1cm4gcGVuZGluZztcblx0fTtcblxuXHRjb25zdCByZXNldCA9ICgpID0+IHtcblx0XHRjdXJyZW50ID0gbnVsbDtcblx0fTtcblxuXHRyZXR1cm4geyBnZXQsIHJlc2V0IH07XG59XG4iXSwiZmlsZSI6Ii9zcmMvdXRpbHMvbWVtb2l6ZS11bnRpbC1yZWplY3RlZC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL21lbW9pemUtdW50aWwtcmVqZWN0ZWQudHMiLCIvc3JjL3V0aWxzL21lbW9pemUtdW50aWwtcmVqZWN0ZWQudHMiLFtdXQ==

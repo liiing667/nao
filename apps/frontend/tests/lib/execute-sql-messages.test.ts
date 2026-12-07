@@ -7,7 +7,9 @@ import {
 	applyExecuteSqlResultToMessages,
 	applySemanticQueryResultToMessages,
 	areSourceQueriesEqual,
+	findExecuteSqlByToolCallId,
 	findLatestExecuteSqlInMessages,
+	isPinnedSourceQueryStale,
 	isSemanticSourceQuery,
 } from '@/lib/execute-sql-messages';
 
@@ -219,3 +221,54 @@ function createSemanticQueryMessages(): UIMessage[] {
 		},
 	] as unknown as UIMessage[];
 }
+
+const pinnedQueryPart = (toolCallId: string, queryId: string, revision?: number): UIMessage['parts'][number] =>
+	({
+		type: 'tool-execute_sql',
+		toolCallId,
+		toolName: 'execute_sql',
+		state: 'output-available',
+		input: { sql_query: `SELECT 1 -- ${toolCallId}` },
+		output: {
+			id: queryId,
+			data: [{ n: toolCallId }],
+			columns: ['n'],
+			row_count: 1,
+			...(revision ? { revision } : {}),
+		},
+	}) as unknown as UIMessage['parts'][number];
+
+const chatWithParts = (...parts: UIMessage['parts'][number][]): UIMessage[] =>
+	[{ id: 'msg-pin', role: 'assistant', parts }] as unknown as UIMessage[];
+
+describe('findExecuteSqlByToolCallId (immutable evidence pin)', () => {
+	it('returns the exact part addressed by its tool call id', () => {
+		const messages = chatWithParts(pinnedQueryPart('call_1', 'query_a'), pinnedQueryPart('call_2', 'query_a'));
+
+		expect(findExecuteSqlByToolCallId(messages, 'call_1')?.toolCallId).toBe('call_1');
+		expect(findExecuteSqlByToolCallId(messages, 'call_2')?.output.data).toEqual([{ n: 'call_2' }]);
+	});
+
+	it('returns null when the pinned part was cleaned up', () => {
+		const messages = chatWithParts(pinnedQueryPart('call_2', 'query_a'));
+		expect(findExecuteSqlByToolCallId(messages, 'call_1')).toBeNull();
+	});
+});
+
+describe('isPinnedSourceQueryStale', () => {
+	it('is false while the pinned part still exists, even with other parts around', () => {
+		const messages = chatWithParts(pinnedQueryPart('call_1', 'query_a'), pinnedQueryPart('call_2', 'query_other'));
+		expect(isPinnedSourceQueryStale(messages, 'query_a', 'call_1')).toBe(false);
+	});
+
+	it('is true when the query id was re-run and the pinned tool call disappeared', () => {
+		// An in-place re-run keeps the same query id but stores a new part under a new tool call id.
+		const messages = chatWithParts(pinnedQueryPart('call_2', 'query_a', 2));
+		expect(isPinnedSourceQueryStale(messages, 'query_a', 'call_1')).toBe(true);
+	});
+
+	it('is false when nothing with the query id remains: that is missing data, not a stale binding', () => {
+		const messages = chatWithParts(pinnedQueryPart('call_2', 'query_other'));
+		expect(isPinnedSourceQueryStale(messages, 'query_a', 'call_1')).toBe(false);
+	});
+});

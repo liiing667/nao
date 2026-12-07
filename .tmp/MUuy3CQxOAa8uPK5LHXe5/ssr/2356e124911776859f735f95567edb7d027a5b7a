@@ -1,0 +1,52 @@
+__vite_ssr_exportName__("exploreSubagent", () => { try { return exploreSubagent } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/src/components/ai/index.ts", {"importedNames":["ExploreSubagentPrompt"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/lib/markdown/index.ts", {"importedNames":["renderToMarkdown"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/utils/nao-config.ts", {"importedNames":["readProjectContext"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/utils/utils.ts", {"importedNames":["truncateMiddle"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/agents/tools/grep.ts", {"importedNames":["default"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/src/agents/tools/list.ts", {"importedNames":["default"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/src/agents/tools/read.ts", {"importedNames":["default"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/src/agents/tools/search.ts", {"importedNames":["default"]});
+const __vite_ssr_import_8__ = await __vite_ssr_import__("/src/agents/user-rules.ts", {"importedNames":["getUserRules"]});
+
+
+
+
+
+
+
+
+
+const USER_RULES_MAX_CHARS = 6e3;
+const EXPLORE_MAX_STEPS = 15;
+const exploreSubagent = {
+	type: "explore",
+	description: [
+		"Explores the project context to find what a question needs (tables, columns, joins, metric definitions, docs, rules) and reports it with file paths.",
+		"Use it when the relevant context is not yet known in the conversation and finding it would take more than a couple of lookups.",
+		"The prompt must state the thoroughness level: \"quick\" for a targeted lookup, \"medium\" for a moderate exploration, \"very thorough\" for a comprehensive sweep across locations and naming conventions."
+	].join(" "),
+	maxSteps: EXPLORE_MAX_STEPS,
+	tools: {
+		read: __vite_ssr_import_6__.default,
+		list: __vite_ssr_import_5__.default,
+		grep: __vite_ssr_import_4__.default,
+		search: __vite_ssr_import_7__.default
+	},
+	systemPrompt: (context) => {
+		const { repos, templates, presence } = (0,__vite_ssr_import_2__.readProjectContext)(context.projectFolder);
+		const userRules = (0,__vite_ssr_import_8__.getUserRules)(context.projectFolder);
+		return (0,__vite_ssr_import_1__.renderToMarkdown)((0,__vite_ssr_import_0__.ExploreSubagentPrompt)({
+			maxSteps: EXPLORE_MAX_STEPS,
+			templates,
+			repoNames: repos.map((repo) => repo.name),
+			contextPresence: presence,
+			userRules: userRules ? (0,__vite_ssr_import_3__.truncateMiddle)(userRules, USER_RULES_MAX_CHARS) : undefined,
+			isUserRulesExcerpt: (userRules?.length ?? 0) > USER_RULES_MAX_CHARS
+		}));
+	}
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTs7Ozs7Ozs7OztBQUdBLE1BQU0sdUJBQXVCO0FBQzdCLE1BQU0sb0JBQW9CO0FBRW5CLE1BQU0sa0JBQXNDO0NBQ2xELE1BQU07Q0FDTixhQUFhO0VBQ1o7RUFDQTtFQUNBO0NBQ0QsQ0FBQyxDQUFDLEtBQUssR0FBRztDQUNWLFVBQVU7Q0FDVixPQUFPO0VBQUU7RUFBTTtFQUFNO0VBQU07Q0FBTztDQUNsQyxlQUFlLFlBQVk7RUFDMUIsTUFBTSxFQUFFLE9BQU8sV0FBVyxhQUFhLDZDQUFtQixRQUFRLGFBQWE7RUFDL0UsTUFBTSxZQUFZLHVDQUFhLFFBQVEsYUFBYTtFQUNwRCxPQUFPLDJDQUNOLGdEQUFzQjtHQUNyQixVQUFVO0dBQ1Y7R0FDQSxXQUFXLE1BQU0sS0FBSyxTQUFTLEtBQUssSUFBSTtHQUN4QyxpQkFBaUI7R0FDakIsV0FBVyxZQUFZLHlDQUFlLFdBQVcsb0JBQW9CLElBQUk7R0FDekUscUJBQXFCLFdBQVcsVUFBVSxLQUFLO0VBQ2hELENBQUMsQ0FDRjtDQUNEO0FBQ0QiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImV4cGxvcmUudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgRXhwbG9yZVN1YmFnZW50UHJvbXB0IH0gZnJvbSAnLi4vLi4vY29tcG9uZW50cy9haSc7XG5pbXBvcnQgeyByZW5kZXJUb01hcmtkb3duIH0gZnJvbSAnLi4vLi4vbGliL21hcmtkb3duJztcbmltcG9ydCB7IHJlYWRQcm9qZWN0Q29udGV4dCB9IGZyb20gJy4uLy4uL3V0aWxzL25hby1jb25maWcnO1xuaW1wb3J0IHsgdHJ1bmNhdGVNaWRkbGUgfSBmcm9tICcuLi8uLi91dGlscy91dGlscyc7XG5pbXBvcnQgZ3JlcCBmcm9tICcuLi90b29scy9ncmVwJztcbmltcG9ydCBsaXN0IGZyb20gJy4uL3Rvb2xzL2xpc3QnO1xuaW1wb3J0IHJlYWQgZnJvbSAnLi4vdG9vbHMvcmVhZCc7XG5pbXBvcnQgc2VhcmNoIGZyb20gJy4uL3Rvb2xzL3NlYXJjaCc7XG5pbXBvcnQgeyBnZXRVc2VyUnVsZXMgfSBmcm9tICcuLi91c2VyLXJ1bGVzJztcbmltcG9ydCB0eXBlIHsgU3ViYWdlbnREZWZpbml0aW9uIH0gZnJvbSAnLi90eXBlcyc7XG5cbmNvbnN0IFVTRVJfUlVMRVNfTUFYX0NIQVJTID0gNl8wMDA7XG5jb25zdCBFWFBMT1JFX01BWF9TVEVQUyA9IDE1O1xuXG5leHBvcnQgY29uc3QgZXhwbG9yZVN1YmFnZW50OiBTdWJhZ2VudERlZmluaXRpb24gPSB7XG5cdHR5cGU6ICdleHBsb3JlJyxcblx0ZGVzY3JpcHRpb246IFtcblx0XHQnRXhwbG9yZXMgdGhlIHByb2plY3QgY29udGV4dCB0byBmaW5kIHdoYXQgYSBxdWVzdGlvbiBuZWVkcyAodGFibGVzLCBjb2x1bW5zLCBqb2lucywgbWV0cmljIGRlZmluaXRpb25zLCBkb2NzLCBydWxlcykgYW5kIHJlcG9ydHMgaXQgd2l0aCBmaWxlIHBhdGhzLicsXG5cdFx0J1VzZSBpdCB3aGVuIHRoZSByZWxldmFudCBjb250ZXh0IGlzIG5vdCB5ZXQga25vd24gaW4gdGhlIGNvbnZlcnNhdGlvbiBhbmQgZmluZGluZyBpdCB3b3VsZCB0YWtlIG1vcmUgdGhhbiBhIGNvdXBsZSBvZiBsb29rdXBzLicsXG5cdFx0J1RoZSBwcm9tcHQgbXVzdCBzdGF0ZSB0aGUgdGhvcm91Z2huZXNzIGxldmVsOiBcInF1aWNrXCIgZm9yIGEgdGFyZ2V0ZWQgbG9va3VwLCBcIm1lZGl1bVwiIGZvciBhIG1vZGVyYXRlIGV4cGxvcmF0aW9uLCBcInZlcnkgdGhvcm91Z2hcIiBmb3IgYSBjb21wcmVoZW5zaXZlIHN3ZWVwIGFjcm9zcyBsb2NhdGlvbnMgYW5kIG5hbWluZyBjb252ZW50aW9ucy4nLFxuXHRdLmpvaW4oJyAnKSxcblx0bWF4U3RlcHM6IEVYUExPUkVfTUFYX1NURVBTLFxuXHR0b29sczogeyByZWFkLCBsaXN0LCBncmVwLCBzZWFyY2ggfSxcblx0c3lzdGVtUHJvbXB0OiAoY29udGV4dCkgPT4ge1xuXHRcdGNvbnN0IHsgcmVwb3MsIHRlbXBsYXRlcywgcHJlc2VuY2UgfSA9IHJlYWRQcm9qZWN0Q29udGV4dChjb250ZXh0LnByb2plY3RGb2xkZXIpO1xuXHRcdGNvbnN0IHVzZXJSdWxlcyA9IGdldFVzZXJSdWxlcyhjb250ZXh0LnByb2plY3RGb2xkZXIpO1xuXHRcdHJldHVybiByZW5kZXJUb01hcmtkb3duKFxuXHRcdFx0RXhwbG9yZVN1YmFnZW50UHJvbXB0KHtcblx0XHRcdFx0bWF4U3RlcHM6IEVYUExPUkVfTUFYX1NURVBTLFxuXHRcdFx0XHR0ZW1wbGF0ZXMsXG5cdFx0XHRcdHJlcG9OYW1lczogcmVwb3MubWFwKChyZXBvKSA9PiByZXBvLm5hbWUpLFxuXHRcdFx0XHRjb250ZXh0UHJlc2VuY2U6IHByZXNlbmNlLFxuXHRcdFx0XHR1c2VyUnVsZXM6IHVzZXJSdWxlcyA/IHRydW5jYXRlTWlkZGxlKHVzZXJSdWxlcywgVVNFUl9SVUxFU19NQVhfQ0hBUlMpIDogdW5kZWZpbmVkLFxuXHRcdFx0XHRpc1VzZXJSdWxlc0V4Y2VycHQ6ICh1c2VyUnVsZXM/Lmxlbmd0aCA/PyAwKSA+IFVTRVJfUlVMRVNfTUFYX0NIQVJTLFxuXHRcdFx0fSksXG5cdFx0KTtcblx0fSxcbn07XG4iXSwiZmlsZSI6Ii9zcmMvYWdlbnRzL3N1YmFnZW50cy9leHBsb3JlLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy9zdWJhZ2VudHMvZXhwbG9yZS50cyIsIi9zcmMvYWdlbnRzL3N1YmFnZW50cy9leHBsb3JlLnRzIixbXV0=

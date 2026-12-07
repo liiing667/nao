@@ -1,0 +1,34 @@
+__vite_ssr_exportName__("getRipgrepPath", () => { try { return getRipgrepPath } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:fs", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:module", {"importedNames":["createRequire"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("node:path", {"importedNames":["default"]});
+
+
+
+/**
+* Gets the path to the ripgrep binary.
+* Priority:
+* 1. Bundled binary next to the executable (for standalone builds)
+* 2. vscode-ripgrep package (for development)
+*/
+function getRipgrepPath() {
+	// Check for bundled binary next to the executable
+	const execDir = __vite_ssr_import_2__.default.dirname(process.execPath);
+	const bundledRgPath = __vite_ssr_import_2__.default.join(execDir, process.platform === "win32" ? "rg.exe" : "rg");
+	if (__vite_ssr_import_0__.default.existsSync(bundledRgPath)) {
+		return bundledRgPath;
+	};
+	// Fall back to vscode-ripgrep package
+	try {
+		const requireFromHere = (0,__vite_ssr_import_1__.createRequire)(__vite_ssr_import_meta__.url);
+		const { rgPath } = requireFromHere("@vscode/ripgrep");
+		if (__vite_ssr_import_0__.default.existsSync(rgPath)) {
+			return rgPath;
+		}
+	} catch {};
+	throw new Error("ripgrep binary not found. Ensure @vscode/ripgrep is installed or the binary is bundled with the executable.");
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUFBO0FBQ0E7QUFDQTs7Ozs7Ozs7OztBQVFPLFNBQVMsaUJBQXlCOztDQUV4QyxNQUFNLFVBQVUsOEJBQUssUUFBUSxRQUFRLFFBQVE7Q0FDN0MsTUFBTSxnQkFBZ0IsOEJBQUssS0FBSyxTQUFTLFFBQVEsYUFBYSxVQUFVLFdBQVcsSUFBSTtDQUV2RixJQUFJLDhCQUFHLFdBQVcsYUFBYSxHQUFHO0VBQ2pDLE9BQU87Q0FDUjs7Q0FHQSxJQUFJO0VBQ0gsTUFBTSxrQkFBa0Isd0NBQWMseUJBQVksR0FBRztFQUNyRCxNQUFNLEVBQUUsV0FBVyxnQkFBZ0IsaUJBQWlCO0VBQ3BELElBQUksOEJBQUcsV0FBVyxNQUFNLEdBQUc7R0FDMUIsT0FBTztFQUNSO0NBQ0QsUUFBUSxDQUVSO0NBRUEsTUFBTSxJQUFJLE1BQ1QsNkdBQ0Q7QUFDRCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsicmlwZ3JlcC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgZnMgZnJvbSAnbm9kZTpmcyc7XG5pbXBvcnQgeyBjcmVhdGVSZXF1aXJlIH0gZnJvbSAnbm9kZTptb2R1bGUnO1xuaW1wb3J0IHBhdGggZnJvbSAnbm9kZTpwYXRoJztcblxuLyoqXG4gKiBHZXRzIHRoZSBwYXRoIHRvIHRoZSByaXBncmVwIGJpbmFyeS5cbiAqIFByaW9yaXR5OlxuICogMS4gQnVuZGxlZCBiaW5hcnkgbmV4dCB0byB0aGUgZXhlY3V0YWJsZSAoZm9yIHN0YW5kYWxvbmUgYnVpbGRzKVxuICogMi4gdnNjb2RlLXJpcGdyZXAgcGFja2FnZSAoZm9yIGRldmVsb3BtZW50KVxuICovXG5leHBvcnQgZnVuY3Rpb24gZ2V0UmlwZ3JlcFBhdGgoKTogc3RyaW5nIHtcblx0Ly8gQ2hlY2sgZm9yIGJ1bmRsZWQgYmluYXJ5IG5leHQgdG8gdGhlIGV4ZWN1dGFibGVcblx0Y29uc3QgZXhlY0RpciA9IHBhdGguZGlybmFtZShwcm9jZXNzLmV4ZWNQYXRoKTtcblx0Y29uc3QgYnVuZGxlZFJnUGF0aCA9IHBhdGguam9pbihleGVjRGlyLCBwcm9jZXNzLnBsYXRmb3JtID09PSAnd2luMzInID8gJ3JnLmV4ZScgOiAncmcnKTtcblxuXHRpZiAoZnMuZXhpc3RzU3luYyhidW5kbGVkUmdQYXRoKSkge1xuXHRcdHJldHVybiBidW5kbGVkUmdQYXRoO1xuXHR9XG5cblx0Ly8gRmFsbCBiYWNrIHRvIHZzY29kZS1yaXBncmVwIHBhY2thZ2Vcblx0dHJ5IHtcblx0XHRjb25zdCByZXF1aXJlRnJvbUhlcmUgPSBjcmVhdGVSZXF1aXJlKGltcG9ydC5tZXRhLnVybCk7XG5cdFx0Y29uc3QgeyByZ1BhdGggfSA9IHJlcXVpcmVGcm9tSGVyZSgnQHZzY29kZS9yaXBncmVwJyk7XG5cdFx0aWYgKGZzLmV4aXN0c1N5bmMocmdQYXRoKSkge1xuXHRcdFx0cmV0dXJuIHJnUGF0aDtcblx0XHR9XG5cdH0gY2F0Y2gge1xuXHRcdC8vIFBhY2thZ2Ugbm90IGF2YWlsYWJsZVxuXHR9XG5cblx0dGhyb3cgbmV3IEVycm9yKFxuXHRcdCdyaXBncmVwIGJpbmFyeSBub3QgZm91bmQuIEVuc3VyZSBAdnNjb2RlL3JpcGdyZXAgaXMgaW5zdGFsbGVkIG9yIHRoZSBiaW5hcnkgaXMgYnVuZGxlZCB3aXRoIHRoZSBleGVjdXRhYmxlLicsXG5cdCk7XG59XG4iXSwiZmlsZSI6Ii9zcmMvdXRpbHMvcmlwZ3JlcC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3V0aWxzL3JpcGdyZXAudHMiLCIvc3JjL3V0aWxzL3JpcGdyZXAudHMiLFtdXQ==

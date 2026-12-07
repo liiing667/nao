@@ -1,0 +1,37 @@
+__vite_ssr_exportName__("sandboxRuntime", () => { try { return sandboxRuntime } catch {} });
+__vite_ssr_exportName__("isSandboxAvailable", () => { try { return isSandboxAvailable } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("fs", {"importedNames":["default"]});
+
+/**
+* The sandbox runtime is an optional native dependency, so whether a deployment can run code at
+* all is decided here, once, at startup. It lives apart from the tool that uses it because other
+* parts of a run need the answer without pulling the tool in: guidance that offers a sandbox to
+* an instance without one is worse than no guidance.
+*/
+let boxlite = null;
+if (isSandboxHostSupported()) {
+	try {
+		boxlite = await __vite_ssr_dynamic_import__("@boxlite-ai/boxlite");
+	} catch {
+		console.warn("⚠ sandbox runtime not installed — execute_sandboxed_code tool disabled (run `nao chat --sandbox`)");
+	}
+} else {
+	console.warn("⚠ sandbox runtime unavailable on this host; execute_sandboxed_code tool disabled");
+};
+const sandboxRuntime = boxlite;
+const isSandboxAvailable = boxlite !== null;
+function isSandboxHostSupported() {
+	if (process.platform !== "linux") {
+		return true;
+	};
+	try {
+		__vite_ssr_import_0__.default.accessSync("/dev/kvm", __vite_ssr_import_0__.default.constants.R_OK | __vite_ssr_import_0__.default.constants.W_OK);
+		return true;
+	} catch {
+		return false;
+	}
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7QUFBQTs7Ozs7Ozs7QUFRQSxJQUFJLFVBQXVEO0FBRTNELElBQUksdUJBQXVCLEdBQUc7Q0FDN0IsSUFBSTtFQUNILFVBQVUsTUFBTSw0QkFBTztDQUN4QixRQUFRO0VBQ1AsUUFBUSxLQUNQLG1HQUNEO0NBQ0Q7QUFDRCxPQUFPO0NBQ04sUUFBUSxLQUFLLGtGQUFrRjtBQUNoRztBQUVPLE1BQU0saUJBQWlCO0FBRXZCLE1BQU0scUJBQXFCLFlBQVk7QUFFOUMsU0FBUyx5QkFBa0M7Q0FDMUMsSUFBSSxRQUFRLGFBQWEsU0FBUztFQUNqQyxPQUFPO0NBQ1I7Q0FFQSxJQUFJO0VBQ0gsOEJBQUcsV0FBVyxZQUFZLDhCQUFHLFVBQVUsT0FBTyw4QkFBRyxVQUFVLElBQUk7RUFDL0QsT0FBTztDQUNSLFFBQVE7RUFDUCxPQUFPO0NBQ1I7QUFDRCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsic2FuZGJveC1ydW50aW1lLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCBmcyBmcm9tICdmcyc7XG5cbi8qKlxuICogVGhlIHNhbmRib3ggcnVudGltZSBpcyBhbiBvcHRpb25hbCBuYXRpdmUgZGVwZW5kZW5jeSwgc28gd2hldGhlciBhIGRlcGxveW1lbnQgY2FuIHJ1biBjb2RlIGF0XG4gKiBhbGwgaXMgZGVjaWRlZCBoZXJlLCBvbmNlLCBhdCBzdGFydHVwLiBJdCBsaXZlcyBhcGFydCBmcm9tIHRoZSB0b29sIHRoYXQgdXNlcyBpdCBiZWNhdXNlIG90aGVyXG4gKiBwYXJ0cyBvZiBhIHJ1biBuZWVkIHRoZSBhbnN3ZXIgd2l0aG91dCBwdWxsaW5nIHRoZSB0b29sIGluOiBndWlkYW5jZSB0aGF0IG9mZmVycyBhIHNhbmRib3ggdG9cbiAqIGFuIGluc3RhbmNlIHdpdGhvdXQgb25lIGlzIHdvcnNlIHRoYW4gbm8gZ3VpZGFuY2UuXG4gKi9cbmxldCBib3hsaXRlOiB0eXBlb2YgaW1wb3J0KCdAYm94bGl0ZS1haS9ib3hsaXRlJykgfCBudWxsID0gbnVsbDtcblxuaWYgKGlzU2FuZGJveEhvc3RTdXBwb3J0ZWQoKSkge1xuXHR0cnkge1xuXHRcdGJveGxpdGUgPSBhd2FpdCBpbXBvcnQoJ0Bib3hsaXRlLWFpL2JveGxpdGUnKTtcblx0fSBjYXRjaCB7XG5cdFx0Y29uc29sZS53YXJuKFxuXHRcdFx0J+KaoCBzYW5kYm94IHJ1bnRpbWUgbm90IGluc3RhbGxlZCDigJQgZXhlY3V0ZV9zYW5kYm94ZWRfY29kZSB0b29sIGRpc2FibGVkIChydW4gYG5hbyBjaGF0IC0tc2FuZGJveGApJyxcblx0XHQpO1xuXHR9XG59IGVsc2Uge1xuXHRjb25zb2xlLndhcm4oJ+KaoCBzYW5kYm94IHJ1bnRpbWUgdW5hdmFpbGFibGUgb24gdGhpcyBob3N0OyBleGVjdXRlX3NhbmRib3hlZF9jb2RlIHRvb2wgZGlzYWJsZWQnKTtcbn1cblxuZXhwb3J0IGNvbnN0IHNhbmRib3hSdW50aW1lID0gYm94bGl0ZTtcblxuZXhwb3J0IGNvbnN0IGlzU2FuZGJveEF2YWlsYWJsZSA9IGJveGxpdGUgIT09IG51bGw7XG5cbmZ1bmN0aW9uIGlzU2FuZGJveEhvc3RTdXBwb3J0ZWQoKTogYm9vbGVhbiB7XG5cdGlmIChwcm9jZXNzLnBsYXRmb3JtICE9PSAnbGludXgnKSB7XG5cdFx0cmV0dXJuIHRydWU7XG5cdH1cblxuXHR0cnkge1xuXHRcdGZzLmFjY2Vzc1N5bmMoJy9kZXYva3ZtJywgZnMuY29uc3RhbnRzLlJfT0sgfCBmcy5jb25zdGFudHMuV19PSyk7XG5cdFx0cmV0dXJuIHRydWU7XG5cdH0gY2F0Y2gge1xuXHRcdHJldHVybiBmYWxzZTtcblx0fVxufVxuIl0sImZpbGUiOiIvc3JjL3NlcnZpY2VzL3NhbmRib3gtcnVudGltZS50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL3NhbmRib3gtcnVudGltZS50cyIsIi9zcmMvc2VydmljZXMvc2FuZGJveC1ydW50aW1lLnRzIixbXV0=

@@ -1,0 +1,67 @@
+__vite_ssr_exportName__("emailService", () => { try { return emailService } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uidreczz28hSgU1LQ21/node_modules/nodemailer/dist/esm/nodemailer.js", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/env.ts", {"importedNames":["env"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/utils/logger.ts", {"importedNames":["logger"]});
+
+
+
+class EmailService {
+	transporter = undefined;
+	enabled = false;
+	constructor() {
+		this._initialize();
+	}
+	_initialize() {
+		const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_MAIL_FROM, SMTP_PASSWORD, SMTP_SSL } = __vite_ssr_import_1__.env;
+		if (!SMTP_HOST || !SMTP_MAIL_FROM || !SMTP_PASSWORD) {
+			return;
+		};
+		try {
+			this.transporter = __vite_ssr_import_0__.default.createTransport({
+				host: SMTP_HOST,
+				port: SMTP_PORT,
+				secure: SMTP_SSL,
+				auth: {
+					user: SMTP_USER || SMTP_MAIL_FROM,
+					pass: SMTP_PASSWORD
+				}
+			});
+			this.enabled = true;
+		} catch (error) {
+			__vite_ssr_import_2__.logger.error(`Failed to initialize email transporter: ${String(error)}`, { source: "system" });
+			this.enabled = false;
+		}
+	}
+	isEnabled() {
+		return this.enabled;
+	}
+	async sendEmail(to, email, options = {}) {
+		if (!this.isEnabled() || !this.transporter) {
+			return;
+		};
+		try {
+			await this.transporter.sendMail({
+				from: __vite_ssr_import_1__.env.SMTP_MAIL_FROM,
+				to,
+				replyTo: email.replyTo,
+				subject: email.subject,
+				html: email.html,
+				attachments: email.attachments
+			});
+		} catch (error) {
+			__vite_ssr_import_2__.logger.error(`Failed to send email to ${to}: ${String(error)}`, {
+				source: "system",
+				context: { to }
+			});
+			if (options.throwOnError) {
+				throw error;
+			}
+		}
+	}
+}
+// Singleton instance of the email service
+const emailService = new EmailService();
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUNBO0FBRUE7QUFFQTs7OztBQUVBLE1BQU0sYUFBYTtDQUNsQixXQUFRLEdBQXVDO0NBQy9DLE9BQVEsR0FBbUI7Q0FFM0IsY0FBYztFQUNiLEtBQUssWUFBWTtDQUNsQjtDQUVBLFdBQVEsR0FBYztFQUNyQixNQUFNLEVBQUUsV0FBVyxXQUFXLFdBQVcsZ0JBQWdCLGVBQWUsYUFBYTtFQUVyRixJQUFJLENBQUMsYUFBYSxDQUFDLGtCQUFrQixDQUFDLGVBQWU7R0FDcEQ7RUFDRDtFQUVBLElBQUk7R0FDSCxLQUFLLGNBQWMsOEJBQVcsZ0JBQWdCO0lBQzdDLE1BQU07SUFDTixNQUFNO0lBQ04sUUFBUTtJQUNSLE1BQU07S0FDTCxNQUFNLGFBQWE7S0FDbkIsTUFBTTtJQUNQO0dBQ0QsQ0FBQztHQUVELEtBQUssVUFBVTtFQUNoQixTQUFTLE9BQU87R0FDZiw2QkFBTyxNQUFNLDJDQUEyQyxPQUFPLEtBQUssS0FBSyxFQUFFLFFBQVEsU0FBUyxDQUFDO0dBQzdGLEtBQUssVUFBVTtFQUNoQjtDQUNEO0NBRUEsU0FBTyxHQUFxQjtFQUMzQixPQUFPLEtBQUs7Q0FDYjtDQUVBLE1BQWEsVUFBVSxJQUFZLE9BQXFCLFVBQXNDLENBQUMsR0FBa0I7RUFDaEgsSUFBSSxDQUFDLEtBQUssVUFBVSxLQUFLLENBQUMsS0FBSyxhQUFhO0dBQzNDO0VBQ0Q7RUFFQSxJQUFJO0dBQ0gsTUFBTSxLQUFLLFlBQVksU0FBUztJQUMvQixNQUFNLDBCQUFJO0lBQ1Y7SUFDQSxTQUFTLE1BQU07SUFDZixTQUFTLE1BQU07SUFDZixNQUFNLE1BQU07SUFDWixhQUFhLE1BQU07R0FDcEIsQ0FBQztFQUNGLFNBQVMsT0FBTztHQUNmLDZCQUFPLE1BQU0sMkJBQTJCLEdBQUcsSUFBSSxPQUFPLEtBQUssS0FBSztJQUFFLFFBQVE7SUFBVSxTQUFTLEVBQUUsR0FBRztHQUFFLENBQUM7R0FDckcsSUFBSSxRQUFRLGNBQWM7SUFDekIsTUFBTTtHQUNQO0VBQ0Q7Q0FDRDtBQUNEOztBQUdPLE1BQU0sZUFBZSxJQUFJLGFBQWEiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImVtYWlsLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB0eXBlIHsgVHJhbnNwb3J0ZXIgfSBmcm9tICdub2RlbWFpbGVyJztcbmltcG9ydCBub2RlbWFpbGVyIGZyb20gJ25vZGVtYWlsZXInO1xuXG5pbXBvcnQgeyBlbnYgfSBmcm9tICcuLi9lbnYnO1xuaW1wb3J0IHR5cGUgeyBDcmVhdGVkRW1haWwgfSBmcm9tICcuLi90eXBlcy9lbWFpbCc7XG5pbXBvcnQgeyBsb2dnZXIgfSBmcm9tICcuLi91dGlscy9sb2dnZXInO1xuXG5jbGFzcyBFbWFpbFNlcnZpY2Uge1xuXHRwcml2YXRlIHRyYW5zcG9ydGVyOiBUcmFuc3BvcnRlciB8IHVuZGVmaW5lZCA9IHVuZGVmaW5lZDtcblx0cHJpdmF0ZSBlbmFibGVkOiBib29sZWFuID0gZmFsc2U7XG5cblx0Y29uc3RydWN0b3IoKSB7XG5cdFx0dGhpcy5faW5pdGlhbGl6ZSgpO1xuXHR9XG5cblx0cHJpdmF0ZSBfaW5pdGlhbGl6ZSgpIHtcblx0XHRjb25zdCB7IFNNVFBfSE9TVCwgU01UUF9QT1JULCBTTVRQX1VTRVIsIFNNVFBfTUFJTF9GUk9NLCBTTVRQX1BBU1NXT1JELCBTTVRQX1NTTCB9ID0gZW52O1xuXG5cdFx0aWYgKCFTTVRQX0hPU1QgfHwgIVNNVFBfTUFJTF9GUk9NIHx8ICFTTVRQX1BBU1NXT1JEKSB7XG5cdFx0XHRyZXR1cm47XG5cdFx0fVxuXG5cdFx0dHJ5IHtcblx0XHRcdHRoaXMudHJhbnNwb3J0ZXIgPSBub2RlbWFpbGVyLmNyZWF0ZVRyYW5zcG9ydCh7XG5cdFx0XHRcdGhvc3Q6IFNNVFBfSE9TVCxcblx0XHRcdFx0cG9ydDogU01UUF9QT1JULFxuXHRcdFx0XHRzZWN1cmU6IFNNVFBfU1NMLFxuXHRcdFx0XHRhdXRoOiB7XG5cdFx0XHRcdFx0dXNlcjogU01UUF9VU0VSIHx8IFNNVFBfTUFJTF9GUk9NLFxuXHRcdFx0XHRcdHBhc3M6IFNNVFBfUEFTU1dPUkQsXG5cdFx0XHRcdH0sXG5cdFx0XHR9KTtcblxuXHRcdFx0dGhpcy5lbmFibGVkID0gdHJ1ZTtcblx0XHR9IGNhdGNoIChlcnJvcikge1xuXHRcdFx0bG9nZ2VyLmVycm9yKGBGYWlsZWQgdG8gaW5pdGlhbGl6ZSBlbWFpbCB0cmFuc3BvcnRlcjogJHtTdHJpbmcoZXJyb3IpfWAsIHsgc291cmNlOiAnc3lzdGVtJyB9KTtcblx0XHRcdHRoaXMuZW5hYmxlZCA9IGZhbHNlO1xuXHRcdH1cblx0fVxuXG5cdHB1YmxpYyBpc0VuYWJsZWQoKTogYm9vbGVhbiB7XG5cdFx0cmV0dXJuIHRoaXMuZW5hYmxlZDtcblx0fVxuXG5cdHB1YmxpYyBhc3luYyBzZW5kRW1haWwodG86IHN0cmluZywgZW1haWw6IENyZWF0ZWRFbWFpbCwgb3B0aW9uczogeyB0aHJvd09uRXJyb3I/OiBib29sZWFuIH0gPSB7fSk6IFByb21pc2U8dm9pZD4ge1xuXHRcdGlmICghdGhpcy5pc0VuYWJsZWQoKSB8fCAhdGhpcy50cmFuc3BvcnRlcikge1xuXHRcdFx0cmV0dXJuO1xuXHRcdH1cblxuXHRcdHRyeSB7XG5cdFx0XHRhd2FpdCB0aGlzLnRyYW5zcG9ydGVyLnNlbmRNYWlsKHtcblx0XHRcdFx0ZnJvbTogZW52LlNNVFBfTUFJTF9GUk9NLFxuXHRcdFx0XHR0byxcblx0XHRcdFx0cmVwbHlUbzogZW1haWwucmVwbHlUbyxcblx0XHRcdFx0c3ViamVjdDogZW1haWwuc3ViamVjdCxcblx0XHRcdFx0aHRtbDogZW1haWwuaHRtbCxcblx0XHRcdFx0YXR0YWNobWVudHM6IGVtYWlsLmF0dGFjaG1lbnRzLFxuXHRcdFx0fSk7XG5cdFx0fSBjYXRjaCAoZXJyb3IpIHtcblx0XHRcdGxvZ2dlci5lcnJvcihgRmFpbGVkIHRvIHNlbmQgZW1haWwgdG8gJHt0b306ICR7U3RyaW5nKGVycm9yKX1gLCB7IHNvdXJjZTogJ3N5c3RlbScsIGNvbnRleHQ6IHsgdG8gfSB9KTtcblx0XHRcdGlmIChvcHRpb25zLnRocm93T25FcnJvcikge1xuXHRcdFx0XHR0aHJvdyBlcnJvcjtcblx0XHRcdH1cblx0XHR9XG5cdH1cbn1cblxuLy8gU2luZ2xldG9uIGluc3RhbmNlIG9mIHRoZSBlbWFpbCBzZXJ2aWNlXG5leHBvcnQgY29uc3QgZW1haWxTZXJ2aWNlID0gbmV3IEVtYWlsU2VydmljZSgpO1xuIl0sImZpbGUiOiIvc3JjL3NlcnZpY2VzL2VtYWlsLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL3NlcnZpY2VzL2VtYWlsLnRzIiwiL3NyYy9zZXJ2aWNlcy9lbWFpbC50cyIsW11d

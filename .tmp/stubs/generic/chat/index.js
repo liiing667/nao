@@ -1,0 +1,28 @@
+// Test-only stand-in package: generated named exports plus a permissive default.
+export const Actions = (...args) => ({ __stub: 'chat/Actions', args });
+export const Attachment = (...args) => ({ __stub: 'chat/Attachment', args });
+export const Button = (...args) => ({ __stub: 'chat/Button', args });
+export const Card = (...args) => ({ __stub: 'chat/Card', args });
+export const CardChild = (...args) => ({ __stub: 'chat/CardChild', args });
+export const CardElement = (...args) => ({ __stub: 'chat/CardElement', args });
+export const CardText = (...args) => ({ __stub: 'chat/CardText', args });
+export const Chat = (...args) => ({ __stub: 'chat/Chat', args });
+export const FileUpload = (...args) => ({ __stub: 'chat/FileUpload', args });
+export const Image = (...args) => ({ __stub: 'chat/Image', args });
+export const LinkButton = (...args) => ({ __stub: 'chat/LinkButton', args });
+export const Logger = (...args) => ({ __stub: 'chat/Logger', args });
+export const MattermostAdapter = (...args) => ({ __stub: 'chat/MattermostAdapter', args });
+export const Message = (...args) => ({ __stub: 'chat/Message', args });
+export const ModalElement = (...args) => ({ __stub: 'chat/ModalElement', args });
+export const PostableMarkdown = (...args) => ({ __stub: 'chat/PostableMarkdown', args });
+export const SentMessage = (...args) => ({ __stub: 'chat/SentMessage', args });
+export const SlashCommandEvent = (...args) => ({ __stub: 'chat/SlashCommandEvent', args });
+export const Table = (...args) => ({ __stub: 'chat/Table', args });
+export const Thread = (...args) => ({ __stub: 'chat/Thread', args });
+export const ThreadImpl = (...args) => ({ __stub: 'chat/ThreadImpl', args });
+export const createMattermostAdapter = (...args) => ({ __stub: 'chat/createMattermostAdapter', args });
+export const deriveChannelId = (...args) => ({ __stub: 'chat/deriveChannelId', args });
+export const parseMarkdown = (...args) => ({ __stub: 'chat/parseMarkdown', args });
+const handler = { get(target, property) { if (property === "__esModule") return true; if (property === "default") return target; target[property] ??= (...args) => args[0]; return target[property]; } };
+const stub = new Proxy({}, handler);
+export default stub;

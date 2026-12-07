@@ -12,6 +12,7 @@ export * from './chart-plugin';
 export * from './chart-style';
 export * from './chart-values';
 export * from './citation';
+export * from './citation-evidence';
 export * from './context-recommendation';
 export * from './date';
 export * from './execute-sql-parts';

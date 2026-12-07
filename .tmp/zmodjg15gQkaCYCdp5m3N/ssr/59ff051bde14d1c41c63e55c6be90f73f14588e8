@@ -1,0 +1,113 @@
+__vite_ssr_exportName__("INTERACTIVE_MAX_STEPS", () => { try { return INTERACTIVE_MAX_STEPS } catch {} });
+__vite_ssr_exportName__("MAX_CONSECUTIVE_INVALID_STEPS", () => { try { return MAX_CONSECUTIVE_INVALID_STEPS } catch {} });
+__vite_ssr_exportName__("MAX_TOOL_ERRORS_PER_TURN", () => { try { return MAX_TOOL_ERRORS_PER_TURN } catch {} });
+__vite_ssr_exportName__("MAX_IDENTICAL_TOOL_CALLS_PER_TURN", () => { try { return MAX_IDENTICAL_TOOL_CALLS_PER_TURN } catch {} });
+__vite_ssr_exportName__("MAX_CONSECUTIVE_IDENTICAL_STEPS", () => { try { return MAX_CONSECUTIVE_IDENTICAL_STEPS } catch {} });
+__vite_ssr_exportName__("hasFollowUpsWithText", () => { try { return hasFollowUpsWithText } catch {} });
+__vite_ssr_exportName__("hasRepeatedInvalidToolCalls", () => { try { return hasRepeatedInvalidToolCalls } catch {} });
+__vite_ssr_exportName__("hasRepeatedToolErrors", () => { try { return hasRepeatedToolErrors } catch {} });
+__vite_ssr_exportName__("hasRepeatedIdenticalToolCalls", () => { try { return hasRepeatedIdenticalToolCalls } catch {} });
+__vite_ssr_exportName__("hasRepeatedSteps", () => { try { return hasRepeatedSteps } catch {} });
+__vite_ssr_exportName__("interactiveStopConditions", () => { try { return interactiveStopConditions } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/.tmp/stubs/ai/index.js", {"importedNames":["hasToolCall","stepCountIs"]});
+
+/**
+* Backstop on the number of model calls per interactive turn, for loops the stuck detectors below
+* cannot see (a model that keeps succeeding without ever finishing). The AI SDK only applies its
+* own default (`stepCountIs(20)`) when no `stopWhen` is given, so without it the loop is unbounded.
+*/
+const INTERACTIVE_MAX_STEPS = 100;
+const MAX_CONSECUTIVE_INVALID_STEPS = 3;
+const MAX_TOOL_ERRORS_PER_TURN = 10;
+const MAX_IDENTICAL_TOOL_CALLS_PER_TURN = 3;
+const MAX_CONSECUTIVE_IDENTICAL_STEPS = 3;
+/** Tools whose output can change within a turn (after a `write` or `str_replace`), so repeating a call is legitimate. */
+const REPEATABLE_TOOLS = new Set([
+	"read",
+	"list",
+	"grep",
+	"search"
+]);
+/**
+* Ends the turn once `suggest_follow_ups` is called alongside visible text. Some models call it
+* before writing their answer, and Claude 5.x leaves its answer in a hidden progress update right
+* before the call; letting the loop run on shows them the tool result, which asks for the answer.
+* A second textless call ends the turn anyway so the loop cannot spin.
+*/
+const hasFollowUpsWithText = ({ steps }) => {
+	const lastStep = steps.at(-1);
+	if (!lastStep || !callsFollowUps(lastStep)) {
+		return false;
+	};
+	const hasVisibleText = lastStep.text.trim().length > 0;
+	const alreadyRetried = steps.slice(0, -1).some(callsFollowUps);
+	return hasVisibleText || alreadyRetried;
+};
+/**
+* Ends the turn when the model keeps emitting invalid tool calls (for instance tool calls with
+* empty arguments, which fail schema validation) without ever producing a valid one. The SDK
+* feeds each validation error back to the model and continues to the next step.
+*/
+const hasRepeatedInvalidToolCalls = ({ steps }) => {
+	const tail = steps.slice(-MAX_CONSECUTIVE_INVALID_STEPS);
+	if (tail.length < MAX_CONSECUTIVE_INVALID_STEPS) {
+		return false;
+	};
+	return tail.every(hasOnlyInvalidToolCalls);
+};
+/** Ends the turn when a single tool has failed too many times, consecutively or not. */
+const hasRepeatedToolErrors = ({ steps }) => {
+	const toolNames = steps.flatMap((step) => step.content.flatMap((part) => part.type === "tool-error" ? [part.toolName] : []));
+	return maxOccurrences(toolNames) >= MAX_TOOL_ERRORS_PER_TURN;
+};
+/**
+* Ends the turn when the model calls the same tool with the exact same input again and again.
+* Calls the provider runs itself (OpenAI's `web_search`) are skipped: their input is always `{}`,
+* so different searches would look identical.
+*/
+const hasRepeatedIdenticalToolCalls = ({ steps }) => {
+	const callKeys = steps.flatMap((step) => step.toolCalls.flatMap((toolCall) => toolCall && !toolCall.providerExecuted && !REPEATABLE_TOOLS.has(toolCall.toolName) ? [`${toolCall.toolName}:${JSON.stringify(toolCall.input)}`] : []));
+	return maxOccurrences(callKeys) >= MAX_IDENTICAL_TOOL_CALLS_PER_TURN;
+};
+/**
+* Ends the turn when the model produces the exact same step (text and tool calls) several times in
+* a row. Text alone is not enough: models often repeat a short progress line while calling
+* different tools.
+*/
+const hasRepeatedSteps = ({ steps }) => {
+	const signatures = steps.slice(-MAX_CONSECUTIVE_IDENTICAL_STEPS).map(toStepSignature);
+	if (signatures.length < MAX_CONSECUTIVE_IDENTICAL_STEPS) {
+		return false;
+	};
+	return signatures.every((signature) => signature === signatures[0]);
+};
+const interactiveStopConditions = [
+	hasFollowUpsWithText,
+	(0,__vite_ssr_import_0__.hasToolCall)("clarification"),
+	hasRepeatedInvalidToolCalls,
+	hasRepeatedToolErrors,
+	hasRepeatedIdenticalToolCalls,
+	hasRepeatedSteps,
+	(0,__vite_ssr_import_0__.stepCountIs)(INTERACTIVE_MAX_STEPS)
+];
+const callsFollowUps = (step) => {
+	return step.toolCalls.some((toolCall) => toolCall?.toolName === "suggest_follow_ups");
+};
+const hasOnlyInvalidToolCalls = (step) => {
+	return step.toolCalls.length > 0 && step.toolCalls.every((toolCall) => toolCall?.invalid === true);
+};
+const toStepSignature = (step) => {
+	const toolCalls = step.toolCalls.map((toolCall) => [toolCall?.toolName, toolCall?.input]);
+	return JSON.stringify([step.text.trim(), toolCalls]);
+};
+const maxOccurrences = (values) => {
+	const counts = new Map();
+	for (const value of values) {
+		counts.set(value, (counts.get(value) ?? 0) + 1);
+	};
+	return Math.max(0, ...counts.values());
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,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aWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsic3RvcC1jb25kaXRpb25zLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGhhc1Rvb2xDYWxsLCBzdGVwQ291bnRJcywgdHlwZSBTdGVwUmVzdWx0LCB0eXBlIFN0b3BDb25kaXRpb24gfSBmcm9tICdhaSc7XG5cbmltcG9ydCB0eXBlIHsgQWdlbnRUb29scyB9IGZyb20gJy4uL3R5cGVzL2NoYXQnO1xuXG4vKipcbiAqIEJhY2tzdG9wIG9uIHRoZSBudW1iZXIgb2YgbW9kZWwgY2FsbHMgcGVyIGludGVyYWN0aXZlIHR1cm4sIGZvciBsb29wcyB0aGUgc3R1Y2sgZGV0ZWN0b3JzIGJlbG93XG4gKiBjYW5ub3Qgc2VlIChhIG1vZGVsIHRoYXQga2VlcHMgc3VjY2VlZGluZyB3aXRob3V0IGV2ZXIgZmluaXNoaW5nKS4gVGhlIEFJIFNESyBvbmx5IGFwcGxpZXMgaXRzXG4gKiBvd24gZGVmYXVsdCAoYHN0ZXBDb3VudElzKDIwKWApIHdoZW4gbm8gYHN0b3BXaGVuYCBpcyBnaXZlbiwgc28gd2l0aG91dCBpdCB0aGUgbG9vcCBpcyB1bmJvdW5kZWQuXG4gKi9cbmV4cG9ydCBjb25zdCBJTlRFUkFDVElWRV9NQVhfU1RFUFMgPSAxMDA7XG5cbmV4cG9ydCBjb25zdCBNQVhfQ09OU0VDVVRJVkVfSU5WQUxJRF9TVEVQUyA9IDM7XG5cbmV4cG9ydCBjb25zdCBNQVhfVE9PTF9FUlJPUlNfUEVSX1RVUk4gPSAxMDtcblxuZXhwb3J0IGNvbnN0IE1BWF9JREVOVElDQUxfVE9PTF9DQUxMU19QRVJfVFVSTiA9IDM7XG5cbmV4cG9ydCBjb25zdCBNQVhfQ09OU0VDVVRJVkVfSURFTlRJQ0FMX1NURVBTID0gMztcblxuLyoqIFRvb2xzIHdob3NlIG91dHB1dCBjYW4gY2hhbmdlIHdpdGhpbiBhIHR1cm4gKGFmdGVyIGEgYHdyaXRlYCBvciBgc3RyX3JlcGxhY2VgKSwgc28gcmVwZWF0aW5nIGEgY2FsbCBpcyBsZWdpdGltYXRlLiAqL1xuY29uc3QgUkVQRUFUQUJMRV9UT09MUyA9IG5ldyBTZXQoWydyZWFkJywgJ2xpc3QnLCAnZ3JlcCcsICdzZWFyY2gnXSk7XG5cbi8qKlxuICogRW5kcyB0aGUgdHVybiBvbmNlIGBzdWdnZXN0X2ZvbGxvd191cHNgIGlzIGNhbGxlZCBhbG9uZ3NpZGUgdmlzaWJsZSB0ZXh0LiBTb21lIG1vZGVscyBjYWxsIGl0XG4gKiBiZWZvcmUgd3JpdGluZyB0aGVpciBhbnN3ZXIsIGFuZCBDbGF1ZGUgNS54IGxlYXZlcyBpdHMgYW5zd2VyIGluIGEgaGlkZGVuIHByb2dyZXNzIHVwZGF0ZSByaWdodFxuICogYmVmb3JlIHRoZSBjYWxsOyBsZXR0aW5nIHRoZSBsb29wIHJ1biBvbiBzaG93cyB0aGVtIHRoZSB0b29sIHJlc3VsdCwgd2hpY2ggYXNrcyBmb3IgdGhlIGFuc3dlci5cbiAqIEEgc2Vjb25kIHRleHRsZXNzIGNhbGwgZW5kcyB0aGUgdHVybiBhbnl3YXkgc28gdGhlIGxvb3AgY2Fubm90IHNwaW4uXG4gKi9cbmV4cG9ydCBjb25zdCBoYXNGb2xsb3dVcHNXaXRoVGV4dDogU3RvcENvbmRpdGlvbjxBZ2VudFRvb2xzPiA9ICh7IHN0ZXBzIH0pID0+IHtcblx0Y29uc3QgbGFzdFN0ZXAgPSBzdGVwcy5hdCgtMSk7XG5cdGlmICghbGFzdFN0ZXAgfHwgIWNhbGxzRm9sbG93VXBzKGxhc3RTdGVwKSkge1xuXHRcdHJldHVybiBmYWxzZTtcblx0fVxuXHRjb25zdCBoYXNWaXNpYmxlVGV4dCA9IGxhc3RTdGVwLnRleHQudHJpbSgpLmxlbmd0aCA+IDA7XG5cdGNvbnN0IGFscmVhZHlSZXRyaWVkID0gc3RlcHMuc2xpY2UoMCwgLTEpLnNvbWUoY2FsbHNGb2xsb3dVcHMpO1xuXHRyZXR1cm4gaGFzVmlzaWJsZVRleHQgfHwgYWxyZWFkeVJldHJpZWQ7XG59O1xuXG4vKipcbiAqIEVuZHMgdGhlIHR1cm4gd2hlbiB0aGUgbW9kZWwga2VlcHMgZW1pdHRpbmcgaW52YWxpZCB0b29sIGNhbGxzIChmb3IgaW5zdGFuY2UgdG9vbCBjYWxscyB3aXRoXG4gKiBlbXB0eSBhcmd1bWVudHMsIHdoaWNoIGZhaWwgc2NoZW1hIHZhbGlkYXRpb24pIHdpdGhvdXQgZXZlciBwcm9kdWNpbmcgYSB2YWxpZCBvbmUuIFRoZSBTREtcbiAqIGZlZWRzIGVhY2ggdmFsaWRhdGlvbiBlcnJvciBiYWNrIHRvIHRoZSBtb2RlbCBhbmQgY29udGludWVzIHRvIHRoZSBuZXh0IHN0ZXAuXG4gKi9cbmV4cG9ydCBjb25zdCBoYXNSZXBlYXRlZEludmFsaWRUb29sQ2FsbHM6IFN0b3BDb25kaXRpb248QWdlbnRUb29scz4gPSAoeyBzdGVwcyB9KSA9PiB7XG5cdGNvbnN0IHRhaWwgPSBzdGVwcy5zbGljZSgtTUFYX0NPTlNFQ1VUSVZFX0lOVkFMSURfU1RFUFMpO1xuXHRpZiAodGFpbC5sZW5ndGggPCBNQVhfQ09OU0VDVVRJVkVfSU5WQUxJRF9TVEVQUykge1xuXHRcdHJldHVybiBmYWxzZTtcblx0fVxuXHRyZXR1cm4gdGFpbC5ldmVyeShoYXNPbmx5SW52YWxpZFRvb2xDYWxscyk7XG59O1xuXG4vKiogRW5kcyB0aGUgdHVybiB3aGVuIGEgc2luZ2xlIHRvb2wgaGFzIGZhaWxlZCB0b28gbWFueSB0aW1lcywgY29uc2VjdXRpdmVseSBvciBub3QuICovXG5leHBvcnQgY29uc3QgaGFzUmVwZWF0ZWRUb29sRXJyb3JzOiBTdG9wQ29uZGl0aW9uPEFnZW50VG9vbHM+ID0gKHsgc3RlcHMgfSkgPT4ge1xuXHRjb25zdCB0b29sTmFtZXMgPSBzdGVwcy5mbGF0TWFwKChzdGVwKSA9PlxuXHRcdHN0ZXAuY29udGVudC5mbGF0TWFwKChwYXJ0KSA9PiAocGFydC50eXBlID09PSAndG9vbC1lcnJvcicgPyBbcGFydC50b29sTmFtZV0gOiBbXSkpLFxuXHQpO1xuXHRyZXR1cm4gbWF4T2NjdXJyZW5jZXModG9vbE5hbWVzKSA+PSBNQVhfVE9PTF9FUlJPUlNfUEVSX1RVUk47XG59O1xuXG4vKipcbiAqIEVuZHMgdGhlIHR1cm4gd2hlbiB0aGUgbW9kZWwgY2FsbHMgdGhlIHNhbWUgdG9vbCB3aXRoIHRoZSBleGFjdCBzYW1lIGlucHV0IGFnYWluIGFuZCBhZ2Fpbi5cbiAqIENhbGxzIHRoZSBwcm92aWRlciBydW5zIGl0c2VsZiAoT3BlbkFJJ3MgYHdlYl9zZWFyY2hgKSBhcmUgc2tpcHBlZDogdGhlaXIgaW5wdXQgaXMgYWx3YXlzIGB7fWAsXG4gKiBzbyBkaWZmZXJlbnQgc2VhcmNoZXMgd291bGQgbG9vayBpZGVudGljYWwuXG4gKi9cbmV4cG9ydCBjb25zdCBoYXNSZXBlYXRlZElkZW50aWNhbFRvb2xDYWxsczogU3RvcENvbmRpdGlvbjxBZ2VudFRvb2xzPiA9ICh7IHN0ZXBzIH0pID0+IHtcblx0Y29uc3QgY2FsbEtleXMgPSBzdGVwcy5mbGF0TWFwKChzdGVwKSA9PlxuXHRcdHN0ZXAudG9vbENhbGxzLmZsYXRNYXAoKHRvb2xDYWxsKSA9PlxuXHRcdFx0dG9vbENhbGwgJiYgIXRvb2xDYWxsLnByb3ZpZGVyRXhlY3V0ZWQgJiYgIVJFUEVBVEFCTEVfVE9PTFMuaGFzKHRvb2xDYWxsLnRvb2xOYW1lKVxuXHRcdFx0XHQ/IFtgJHt0b29sQ2FsbC50b29sTmFtZX06JHtKU09OLnN0cmluZ2lmeSh0b29sQ2FsbC5pbnB1dCl9YF1cblx0XHRcdFx0OiBbXSxcblx0XHQpLFxuXHQpO1xuXHRyZXR1cm4gbWF4T2NjdXJyZW5jZXMoY2FsbEtleXMpID49IE1BWF9JREVOVElDQUxfVE9PTF9DQUxMU19QRVJfVFVSTjtcbn07XG5cbi8qKlxuICogRW5kcyB0aGUgdHVybiB3aGVuIHRoZSBtb2RlbCBwcm9kdWNlcyB0aGUgZXhhY3Qgc2FtZSBzdGVwICh0ZXh0IGFuZCB0b29sIGNhbGxzKSBzZXZlcmFsIHRpbWVzIGluXG4gKiBhIHJvdy4gVGV4dCBhbG9uZSBpcyBub3QgZW5vdWdoOiBtb2RlbHMgb2Z0ZW4gcmVwZWF0IGEgc2hvcnQgcHJvZ3Jlc3MgbGluZSB3aGlsZSBjYWxsaW5nXG4gKiBkaWZmZXJlbnQgdG9vbHMuXG4gKi9cbmV4cG9ydCBjb25zdCBoYXNSZXBlYXRlZFN0ZXBzOiBTdG9wQ29uZGl0aW9uPEFnZW50VG9vbHM+ID0gKHsgc3RlcHMgfSkgPT4ge1xuXHRjb25zdCBzaWduYXR1cmVzID0gc3RlcHMuc2xpY2UoLU1BWF9DT05TRUNVVElWRV9JREVOVElDQUxfU1RFUFMpLm1hcCh0b1N0ZXBTaWduYXR1cmUpO1xuXHRpZiAoc2lnbmF0dXJlcy5sZW5ndGggPCBNQVhfQ09OU0VDVVRJVkVfSURFTlRJQ0FMX1NURVBTKSB7XG5cdFx0cmV0dXJuIGZhbHNlO1xuXHR9XG5cdHJldHVybiBzaWduYXR1cmVzLmV2ZXJ5KChzaWduYXR1cmUpID0+IHNpZ25hdHVyZSA9PT0gc2lnbmF0dXJlc1swXSk7XG59O1xuXG5leHBvcnQgY29uc3QgaW50ZXJhY3RpdmVTdG9wQ29uZGl0aW9uczogU3RvcENvbmRpdGlvbjxBZ2VudFRvb2xzPltdID0gW1xuXHRoYXNGb2xsb3dVcHNXaXRoVGV4dCxcblx0aGFzVG9vbENhbGwoJ2NsYXJpZmljYXRpb24nKSxcblx0aGFzUmVwZWF0ZWRJbnZhbGlkVG9vbENhbGxzLFxuXHRoYXNSZXBlYXRlZFRvb2xFcnJvcnMsXG5cdGhhc1JlcGVhdGVkSWRlbnRpY2FsVG9vbENhbGxzLFxuXHRoYXNSZXBlYXRlZFN0ZXBzLFxuXHRzdGVwQ291bnRJcyhJTlRFUkFDVElWRV9NQVhfU1RFUFMpLFxuXTtcblxuY29uc3QgY2FsbHNGb2xsb3dVcHMgPSAoc3RlcDogU3RlcFJlc3VsdDxBZ2VudFRvb2xzPik6IGJvb2xlYW4gPT4ge1xuXHRyZXR1cm4gc3RlcC50b29sQ2FsbHMuc29tZSgodG9vbENhbGwpID0+IHRvb2xDYWxsPy50b29sTmFtZSA9PT0gJ3N1Z2dlc3RfZm9sbG93X3VwcycpO1xufTtcblxuY29uc3QgaGFzT25seUludmFsaWRUb29sQ2FsbHMgPSAoc3RlcDogU3RlcFJlc3VsdDxBZ2VudFRvb2xzPik6IGJvb2xlYW4gPT4ge1xuXHRyZXR1cm4gc3RlcC50b29sQ2FsbHMubGVuZ3RoID4gMCAmJiBzdGVwLnRvb2xDYWxscy5ldmVyeSgodG9vbENhbGwpID0+IHRvb2xDYWxsPy5pbnZhbGlkID09PSB0cnVlKTtcbn07XG5cbmNvbnN0IHRvU3RlcFNpZ25hdHVyZSA9IChzdGVwOiBTdGVwUmVzdWx0PEFnZW50VG9vbHM+KTogc3RyaW5nID0+IHtcblx0Y29uc3QgdG9vbENhbGxzID0gc3RlcC50b29sQ2FsbHMubWFwKCh0b29sQ2FsbCkgPT4gW3Rvb2xDYWxsPy50b29sTmFtZSwgdG9vbENhbGw/LmlucHV0XSk7XG5cdHJldHVybiBKU09OLnN0cmluZ2lmeShbc3RlcC50ZXh0LnRyaW0oKSwgdG9vbENhbGxzXSk7XG59O1xuXG5jb25zdCBtYXhPY2N1cnJlbmNlcyA9ICh2YWx1ZXM6IHN0cmluZ1tdKTogbnVtYmVyID0+IHtcblx0Y29uc3QgY291bnRzID0gbmV3IE1hcDxzdHJpbmcsIG51bWJlcj4oKTtcblx0Zm9yIChjb25zdCB2YWx1ZSBvZiB2YWx1ZXMpIHtcblx0XHRjb3VudHMuc2V0KHZhbHVlLCAoY291bnRzLmdldCh2YWx1ZSkgPz8gMCkgKyAxKTtcblx0fVxuXHRyZXR1cm4gTWF0aC5tYXgoMCwgLi4uY291bnRzLnZhbHVlcygpKTtcbn07XG4iXSwiZmlsZSI6Ii9zcmMvYWdlbnRzL3N0b3AtY29uZGl0aW9ucy50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy9zdG9wLWNvbmRpdGlvbnMudHMiLCIvc3JjL2FnZW50cy9zdG9wLWNvbmRpdGlvbnMudHMiLFtdXQ==

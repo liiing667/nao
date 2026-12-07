@@ -1,0 +1,38 @@
+__vite_ssr_exportName__("createDisplayMapTool", () => { try { return createDisplayMapTool } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/home/liiing/feedback/uid69079/apps/shared/src/tools/index.ts", {"importedNames":["displayMap"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/src/components/tool-outputs/index.ts", {"importedNames":["DisplayMapOutput","renderToModelOutput"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/services/query-result.service.ts", {"importedNames":["getQueryResult"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/src/utils/display-map-validate.ts", {"importedNames":["validateMapConfig"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/src/utils/tools.ts", {"importedNames":["createTool"]});
+
+
+
+
+
+function createDisplayMapTool(customSets = []) {
+	return (0,__vite_ssr_import_4__.createTool)({
+		description: "Display an interactive map of geographic data from a previous `execute_sql` tool call.",
+		inputSchema: __vite_ssr_import_0__.displayMap.buildInputSchema(customSets),
+		outputSchema: __vite_ssr_import_0__.displayMap.OutputSchema,
+		execute: async (input, context) => {
+			const queryResult = await (0,__vite_ssr_import_2__.getQueryResult)(context, input.query_id);
+			if (!queryResult) {
+				return {
+					_version: "1",
+					success: false,
+					error: `Query result "${input.query_id}" not found. Run \`execute_sql\` first and use the id from its output.`
+				};
+			};
+			const result = await (0,__vite_ssr_import_3__.validateMapConfig)(input, queryResult);
+			if (result.success) {
+				context.generatedArtifacts.maps.push(input);
+			};
+			return result;
+		},
+		toModelOutput: ({ output }) => (0,__vite_ssr_import_1__.renderToModelOutput)((0,__vite_ssr_import_1__.DisplayMapOutput)({ output }), output)
+	});
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTtBQUNBO0FBRUE7QUFDQTtBQUNBO0FBQ0E7Ozs7OztBQUVPLFNBQVMscUJBQXFCLGFBQWtDLENBQUMsR0FBRztDQUMxRSxPQUFPLHFDQUFnRDtFQUN0RCxhQUFhO0VBQ2IsYUFBYSxpQ0FBVyxpQkFBaUIsVUFBVTtFQUNuRCxjQUFjLGlDQUFXO0VBRXpCLFNBQVMsT0FBTyxPQUFPLFlBQVk7R0FDbEMsTUFBTSxjQUFjLE1BQU0seUNBQWUsU0FBUyxNQUFNLFFBQVE7R0FDaEUsSUFBSSxDQUFDLGFBQWE7SUFDakIsT0FBTztLQUNOLFVBQVU7S0FDVixTQUFTO0tBQ1QsT0FBTyxpQkFBaUIsTUFBTSxTQUFTO0lBQ3hDO0dBQ0Q7R0FFQSxNQUFNLFNBQVMsTUFBTSw0Q0FBa0IsT0FBTyxXQUFXO0dBQ3pELElBQUksT0FBTyxTQUFTO0lBQ25CLFFBQVEsbUJBQW1CLEtBQUssS0FBSyxLQUFLO0dBQzNDO0dBQ0EsT0FBTztFQUNSO0VBRUEsZ0JBQWdCLEVBQUUsYUFBYSw4Q0FBb0IsMkNBQWlCLEVBQUUsT0FBTyxDQUFDLEdBQUcsTUFBTTtDQUN4RixDQUFDO0FBQ0YiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImRpc3BsYXktbWFwLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB0eXBlIHsgQ3VzdG9tQm91bmRhcnlTZXQgfSBmcm9tICdAbmFvL3NoYXJlZCc7XG5pbXBvcnQgeyBkaXNwbGF5TWFwIH0gZnJvbSAnQG5hby9zaGFyZWQvdG9vbHMnO1xuXG5pbXBvcnQgeyBEaXNwbGF5TWFwT3V0cHV0LCByZW5kZXJUb01vZGVsT3V0cHV0IH0gZnJvbSAnLi4vLi4vY29tcG9uZW50cy90b29sLW91dHB1dHMnO1xuaW1wb3J0IHsgZ2V0UXVlcnlSZXN1bHQgfSBmcm9tICcuLi8uLi9zZXJ2aWNlcy9xdWVyeS1yZXN1bHQuc2VydmljZSc7XG5pbXBvcnQgeyB2YWxpZGF0ZU1hcENvbmZpZyB9IGZyb20gJy4uLy4uL3V0aWxzL2Rpc3BsYXktbWFwLXZhbGlkYXRlJztcbmltcG9ydCB7IGNyZWF0ZVRvb2wgfSBmcm9tICcuLi8uLi91dGlscy90b29scyc7XG5cbmV4cG9ydCBmdW5jdGlvbiBjcmVhdGVEaXNwbGF5TWFwVG9vbChjdXN0b21TZXRzOiBDdXN0b21Cb3VuZGFyeVNldFtdID0gW10pIHtcblx0cmV0dXJuIGNyZWF0ZVRvb2w8ZGlzcGxheU1hcC5JbnB1dCwgZGlzcGxheU1hcC5PdXRwdXQ+KHtcblx0XHRkZXNjcmlwdGlvbjogJ0Rpc3BsYXkgYW4gaW50ZXJhY3RpdmUgbWFwIG9mIGdlb2dyYXBoaWMgZGF0YSBmcm9tIGEgcHJldmlvdXMgYGV4ZWN1dGVfc3FsYCB0b29sIGNhbGwuJyxcblx0XHRpbnB1dFNjaGVtYTogZGlzcGxheU1hcC5idWlsZElucHV0U2NoZW1hKGN1c3RvbVNldHMpLFxuXHRcdG91dHB1dFNjaGVtYTogZGlzcGxheU1hcC5PdXRwdXRTY2hlbWEsXG5cblx0XHRleGVjdXRlOiBhc3luYyAoaW5wdXQsIGNvbnRleHQpID0+IHtcblx0XHRcdGNvbnN0IHF1ZXJ5UmVzdWx0ID0gYXdhaXQgZ2V0UXVlcnlSZXN1bHQoY29udGV4dCwgaW5wdXQucXVlcnlfaWQpO1xuXHRcdFx0aWYgKCFxdWVyeVJlc3VsdCkge1xuXHRcdFx0XHRyZXR1cm4ge1xuXHRcdFx0XHRcdF92ZXJzaW9uOiAnMScsXG5cdFx0XHRcdFx0c3VjY2VzczogZmFsc2UsXG5cdFx0XHRcdFx0ZXJyb3I6IGBRdWVyeSByZXN1bHQgXCIke2lucHV0LnF1ZXJ5X2lkfVwiIG5vdCBmb3VuZC4gUnVuIFxcYGV4ZWN1dGVfc3FsXFxgIGZpcnN0IGFuZCB1c2UgdGhlIGlkIGZyb20gaXRzIG91dHB1dC5gLFxuXHRcdFx0XHR9O1xuXHRcdFx0fVxuXG5cdFx0XHRjb25zdCByZXN1bHQgPSBhd2FpdCB2YWxpZGF0ZU1hcENvbmZpZyhpbnB1dCwgcXVlcnlSZXN1bHQpO1xuXHRcdFx0aWYgKHJlc3VsdC5zdWNjZXNzKSB7XG5cdFx0XHRcdGNvbnRleHQuZ2VuZXJhdGVkQXJ0aWZhY3RzLm1hcHMucHVzaChpbnB1dCk7XG5cdFx0XHR9XG5cdFx0XHRyZXR1cm4gcmVzdWx0O1xuXHRcdH0sXG5cblx0XHR0b01vZGVsT3V0cHV0OiAoeyBvdXRwdXQgfSkgPT4gcmVuZGVyVG9Nb2RlbE91dHB1dChEaXNwbGF5TWFwT3V0cHV0KHsgb3V0cHV0IH0pLCBvdXRwdXQpLFxuXHR9KTtcbn1cbiJdLCJmaWxlIjoiL3NyYy9hZ2VudHMvdG9vbHMvZGlzcGxheS1tYXAudHMifQ==
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy90b29scy9kaXNwbGF5LW1hcC50cyIsIi9zcmMvYWdlbnRzL3Rvb2xzL2Rpc3BsYXktbWFwLnRzIixbXV0=

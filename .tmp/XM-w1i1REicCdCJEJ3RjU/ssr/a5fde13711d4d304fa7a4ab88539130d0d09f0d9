@@ -1,0 +1,22 @@
+__vite_ssr_exportName__("llmTelemetry", () => { try { return llmTelemetry } catch {} });
+/**
+* Builds AI SDK telemetry settings so a call is exported to Langfuse. Telemetry
+* is opt-in per call in AI SDK v6, so every LLM call we want traced must pass
+* these settings via `experimental_telemetry`.
+*
+* `functionId` becomes the trace/span name in Langfuse. The well-known metadata
+* keys `sessionId`, `userId`, and `tags` are surfaced natively in the Langfuse
+* UI (Sessions view, user attribution, filtering); any other metadata key is
+* recorded as a custom attribute.
+*/
+function llmTelemetry(functionId, metadata) {
+	return {
+		isEnabled: true,
+		functionId,
+		...metadata ? { metadata } : {}
+	};
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7Ozs7QUFZTyxTQUFTLGFBQWEsWUFBb0IsVUFBNkQ7Q0FDN0csT0FBTztFQUNOLFdBQVc7RUFDWDtFQUNBLEdBQUksV0FBVyxFQUFFLFNBQVMsSUFBSSxDQUFDO0NBQ2hDO0FBQ0QiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbInRlbGVtZXRyeS50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgdHlwZSB7IFRlbGVtZXRyeVNldHRpbmdzIH0gZnJvbSAnYWknO1xuXG4vKipcbiAqIEJ1aWxkcyBBSSBTREsgdGVsZW1ldHJ5IHNldHRpbmdzIHNvIGEgY2FsbCBpcyBleHBvcnRlZCB0byBMYW5nZnVzZS4gVGVsZW1ldHJ5XG4gKiBpcyBvcHQtaW4gcGVyIGNhbGwgaW4gQUkgU0RLIHY2LCBzbyBldmVyeSBMTE0gY2FsbCB3ZSB3YW50IHRyYWNlZCBtdXN0IHBhc3NcbiAqIHRoZXNlIHNldHRpbmdzIHZpYSBgZXhwZXJpbWVudGFsX3RlbGVtZXRyeWAuXG4gKlxuICogYGZ1bmN0aW9uSWRgIGJlY29tZXMgdGhlIHRyYWNlL3NwYW4gbmFtZSBpbiBMYW5nZnVzZS4gVGhlIHdlbGwta25vd24gbWV0YWRhdGFcbiAqIGtleXMgYHNlc3Npb25JZGAsIGB1c2VySWRgLCBhbmQgYHRhZ3NgIGFyZSBzdXJmYWNlZCBuYXRpdmVseSBpbiB0aGUgTGFuZ2Z1c2VcbiAqIFVJIChTZXNzaW9ucyB2aWV3LCB1c2VyIGF0dHJpYnV0aW9uLCBmaWx0ZXJpbmcpOyBhbnkgb3RoZXIgbWV0YWRhdGEga2V5IGlzXG4gKiByZWNvcmRlZCBhcyBhIGN1c3RvbSBhdHRyaWJ1dGUuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBsbG1UZWxlbWV0cnkoZnVuY3Rpb25JZDogc3RyaW5nLCBtZXRhZGF0YT86IFRlbGVtZXRyeVNldHRpbmdzWydtZXRhZGF0YSddKTogVGVsZW1ldHJ5U2V0dGluZ3Mge1xuXHRyZXR1cm4ge1xuXHRcdGlzRW5hYmxlZDogdHJ1ZSxcblx0XHRmdW5jdGlvbklkLFxuXHRcdC4uLihtZXRhZGF0YSA/IHsgbWV0YWRhdGEgfSA6IHt9KSxcblx0fTtcbn1cbiJdLCJmaWxlIjoiL3NyYy9hZ2VudHMvdGVsZW1ldHJ5LnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJ1cmwiOiIyIiwiaW1wb3J0ZWRVcmxzIjoiMyIsIm1hcHBpbmdzIjpmYWxzZX0sIi9ob21lL2xpaWluZy9mZWVkYmFjay91aWQ2OTA3OS9hcHBzL2JhY2tlbmQvc3JjL2FnZW50cy90ZWxlbWV0cnkudHMiLCIvc3JjL2FnZW50cy90ZWxlbWV0cnkudHMiLFtdXQ==
